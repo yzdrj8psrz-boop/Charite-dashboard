@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>iPad StandBy Dashboard</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #111113;
+    --card-inner: #1a1a1e;
+    --border: #26262b;
+    --text: #f5f5f7;
+    --muted: #8e8e93;
+    --accent: #0a84ff;
+    --sbahn: #007734;
+    --green: #32d74b;
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --purple: #bf5af2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+  html {
+    background: #000000 !important;
+    height: 100%;
+  }
+  body {
+    background: #000000 !important; color: var(--text); height: 100dvh;
+    padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
+    display: grid; grid-template-columns: 1.32fr 0.88fr; grid-template-rows: 126px 86px 1fr;
+    gap: 16px; overflow: hidden;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+    padding: 18px 22px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .card-label {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+  }
+  .clock-weather { flex-direction: row; justify-content: space-between; align-items: center; }
+  #clock { font-size: 62px; font-weight: 700; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #date-str { font-size: 15px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+  .weather-box { text-align: right; background: var(--card-inner); padding: 12px 16px; border-radius: 18px; min-width: 120px; }
+  #temp { font-size: 32px; font-weight: 700; color: var(--orange); }
+  #weather-desc { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .anki-bar {
+    grid-column: 1; grid-row: 2;
+    background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+    padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
+  }
+  .anki-left { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+  .anki-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); }
+  .anki-metrics { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .anki-stat { display: flex; align-items: baseline; gap: 5px; }
+  .anki-val { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+  .anki-val.done { color: var(--green); }
+  .anki-val.streak { color: var(--orange); }
+  .anki-lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  .heatmap-grid {
+    display: grid; grid-template-rows: repeat(7, 7px); grid-auto-flow: column;
+    gap: 2.5px; flex-shrink: 0; align-items: center;
+  }
+  .hm-cell {
+    width: 7px; height: 7px; border-radius: 2px; background: #1e1e24;
+  }
+  .hm-l1 { background: #0d3b66; }
+  .hm-l2 { background: #145da0; }
+  .hm-l3 { background: #0a84ff; }
+  .hm-l4 { background: #64d2ff; }
+  .hm-today { outline: 1.5px solid var(--orange); outline-offset: 0.5px; }
+
+  .cal-section { grid-column: 1; grid-row: 3; }
+  .list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 0; }
+
+  /* Tagesverlauf Timeline */
+  .timeline-wrap { position: relative; flex: 1; overflow-y: auto; padding-right: 4px; min-height: 0; }
+  .timeline-canvas { position: relative; width: 100%; }
+  .hour-row {
+    position: absolute; left: 0; right: 0; border-top: 1px solid #222227;
+    display: flex; align-items: flex-start; pointer-events: none;
+  }
+  .hour-label {
+    width: 46px; font-size: 11px; font-weight: 600; color: var(--muted);
+    transform: translateY(-7px); font-variant-numeric: tabular-nums;
+  }
+  .tl-event {
+    position: absolute; left: 52px; right: 2px;
+    background: rgba(10, 132, 255, 0.16); border: 1px solid rgba(10, 132, 255, 0.35);
+    border-left: 4px solid var(--accent); border-radius: 12px;
+    padding: 6px 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+  }
+  .tl-event.duty {
+    background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.38);
+    border-left-color: var(--orange);
+  }
+  .tl-event-head { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
+  .tl-event.duty .tl-event-head { color: var(--orange); }
+  .tl-event-title { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-event-loc { font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now-line { position: absolute; left: 46px; right: 0; height: 2px; background: var(--red); z-index: 5; pointer-events: none; }
+  .now-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+
+  /* Rechte Spalte */
+  .right-col {
+    grid-column: 2; grid-row: 1 / 4;
+    display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+  }
+  .transit-section { flex: 1; padding: 16px 18px; min-height: 0; }
+  .rooms-section { flex: 1; padding: 16px 18px; min-height: 0; justify-content: space-between; }
+
+  .dep-item { background: var(--card-inner); border-radius: 13px; padding: 9px 13px; display: flex; justify-content: space-between; align-items: center; border: 1px solid transparent; }
+  .dep-item.chosen {
+    background: rgba(255, 159, 10, 0.16); border-color: rgba(255, 159, 10, 0.55);
+    border-left: 4px solid var(--orange);
+  }
+  .chosen-tag {
+    background: var(--orange); color: #000; font-size: 9px; font-weight: 800;
+    padding: 2px 5px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.4px; flex-shrink: 0;
+  }
+  .dep-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .line-badge { background: var(--sbahn); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 8px; border-radius: 8px; flex-shrink: 0; }
+  .dep-dir { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dep-right { text-align: right; flex-shrink: 0; margin-left: 8px; }
+  .dep-in { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .delay-ok { font-size: 11px; color: var(--green); }
+  .delay-late { font-size: 11px; color: var(--red); font-weight: 700; }
+
+  .room-item {
+    background: var(--card-inner); border-left: 4px solid var(--purple);
+    border-radius: 13px; padding: 9px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .room-info { min-width: 0; }
+  .room-name { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-addr { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-count {
+    background: rgba(191, 90, 242, 0.18); color: var(--purple);
+    font-weight: 800; font-size: 13px; padding: 4px 9px; border-radius: 9px; flex-shrink: 0;
+  }
+
+  .commute-box {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .commute-left { min-width: 0; flex: 1; }
+  .commute-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--orange); }
+  .commute-sub { font-size: 12px; color: var(--text); opacity: 0.82; margin-top: 3px; white-space: normal; line-height: 1.3; }
+  .commute-time {
+    background: rgba(255, 159, 10, 0.18); color: var(--orange);
+    font-size: 18px; font-weight: 800; padding: 6px 10px; border-radius: 12px;
+    font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  @media (orientation: portrait) {
+    body.night-mode {
+    background: #000000;
+    filter: brightness(0.45);
+  }
+  body.night-mode .card, body.night-mode .anki-bar {
+    background: #050506;
+    border-color: #151518;
+  }
+  body.night-mode #clock,
+  body.night-mode .tl-event-head,
+  body.night-mode .commute-time,
+  body.night-mode .anki-val,
+  body.night-mode .dep-in {
+    color: #ff453a !important;
+  }
+  body.night-mode .line-badge,
+  body.night-mode .chosen-tag {
+    background: #7a1c17 !important;
+    color: #ff9f9a !important;
+  }
+  #clock { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+  body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 108px 84px 1.25fr 0.95fr;
+      padding: 14px;
+      gap: 12px;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .clock-weather {
+      grid-column: 1 / 3; grid-row: 1;
+      padding: 12px 18px;
+    }
+    #clock { font-size: 52px; }
+    #date-str { font-size: 14px; margin-top: 3px; }
+    .weather-box { padding: 8px 14px; min-width: 105px; }
+    #temp { font-size: 26px; }
+
+    .anki-bar {
+      grid-column: 1 / 3; grid-row: 2;
+      padding: 10px 16px;
+    }
+    .heatmap-grid {
+      grid-template-rows: repeat(7, 7.5px);
+      gap: 3px;
+    }
+    .hm-cell { width: 7.5px; height: 7.5px; }
+
+    .cal-section {
+      grid-column: 1 / 3; grid-row: 3;
+      padding: 14px 16px;
+    }
+    .tl-event { padding: 5px 10px; }
+    .tl-event-title { font-size: 13px; white-space: normal; line-height: 1.2; }
+
+    /* right-col im Hochformat auflösen, damit S-Bahn & Räume nebeneinander in Zeile 4 liegen */
+    .right-col {
+      display: contents;
+    }
+    .transit-section {
+      grid-column: 1; grid-row: 4;
+      padding: 14px;
+    }
+    .rooms-section {
+      grid-column: 2; grid-row: 4;
+      padding: 14px;
+    }
+    .dep-item { padding: 7px 10px; }
+    .dep-dir { font-size: 13px; }
+    .dep-in { font-size: 15px; }
+    .room-item { padding: 7px 10px; }
+    .room-name { font-size: 13px; white-space: normal; line-height: 1.2; }
+    .room-addr { white-space: normal; line-height: 1.2; }
+    .commute-box { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 8px; margin-top: 8px; }
+    .commute-sub { font-size: 12px; }
+    .commute-time { text-align: center; font-size: 17px; padding: 6px 10px; }
+  }
+  body.night-mode {
+    background: #000000 !important;
+  }
+  body.night-mode > * {
+    filter: brightness(0.38) !important;
+  }
+  body.night-mode .card, body.night-mode .anki-bar, body.night-mode .weather-box {
+    background: #050506 !important;
+    border-color: #151518 !important;
+  }
+  body.night-mode #clock,
+  body.night-mode #temp,
+  body.night-mode .tl-event-head,
+  body.night-mode .commute-time,
+  body.night-mode .anki-val,
+  body.night-mode .dep-in {
+    color: #ff453a !important;
+  }
+  body.night-mode .line-badge,
+  body.night-mode .chosen-tag {
+    background: #6e1813 !important;
+    color: #ff9f9a !important;
+  }
+  #night-btn {
+    display: inline-block; margin-left: 10px; padding: 2px 8px;
+    border-radius: 8px; background: #1e1e24; color: #f5f5f7;
+    font-size: 13px; cursor: pointer; user-select: none;
+  }
+
+</style>
+</head>
+<body>
+  <div class="card clock-weather">
+    <div><div id="clock">--:--</div><div><span id="date-str" style="display:inline;">Lade Datum...</span><span id="night-btn" onclick="toggleNight()">☾ Nacht</span></div></div>
+    <div class="weather-box"><div id="temp">--°</div><div id="weather-desc">Berlin</div></div>
+  </div>
+  <div class="anki-bar">
+    <div class="anki-left">
+      <div class="anki-title">Anki · Review Heatmap</div>
+      <div class="anki-metrics">
+        <div class="anki-stat"><span class="anki-val" id="anki-due">--</span><span class="anki-lbl">fällig</span></div>
+        <div class="anki-stat"><span class="anki-val" id="anki-rev">--</span><span class="anki-lbl">heute</span></div>
+        <div class="anki-stat"><span class="anki-val streak" id="anki-streak">--</span><span class="anki-lbl">Tage</span></div>
+      </div>
+    </div>
+    <div class="heatmap-grid" id="anki-heatmap"></div>
+  </div>
+  <div class="card cal-section">
+    <div class="card-label"><span>Charité Tagesverlauf</span><span id="cal-status">--</span></div>
+    <div class="timeline-wrap" id="calendar-list"><div class="empty">Lade Tagesverlauf...</div></div>
+  </div>
+  <div class="right-col">
+    <div class="card transit-section">
+      <div class="card-label"><span>Lio → Innenstadt</span><span>S25 / S26</span></div>
+      <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
+    </div>
+    <div class="card rooms-section">
+      <div class="card-label"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
+      <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
+      <div class="commute-box">
+        <div class="commute-left">
+          <div class="commute-label">Zuhause losgehen</div>
+          <div class="commute-sub" id="commute-sub">Suche 1. Pflichttermin...</div>
+        </div>
+        <div class="commute-time" id="commute-time">--:--</div>
+      </div>
+    </div>
+  </div>
+<script>
+  let chosenDepartureTime = null;
+  let chosenLineName = null;
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('date-str').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long' });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+  let manualNightOverride = null;
+
+  function applyNightMode() {
+    const h = new Date().getHours();
+    const autoNight = (h >= 0 && h < 6);
+    const isNight = (manualNightOverride !== null) ? manualNightOverride : autoNight;
+    document.body.classList.toggle('night-mode', isNight);
+  }
+
+  document.getElementById('clock').addEventListener('click', () => {
+    const currentlyNight = document.body.classList.contains('night-mode');
+    manualNightOverride = !currentlyNight;
+    applyNightMode();
+  });
+
+  setInterval(applyNightMode, 30000);
+  applyNightMode();
+
+
+  async function refreshWeather() {
+    try {
+      const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.43&longitude=13.32&current=temperature_2m,weather_code&timezone=Europe%2FBerlin');
+      const data = await res.json();
+      const codes = { 0:'Klar',1:'Heiter',2:'Wolkig',3:'Bedeckt',45:'Nebel',51:'Niesel',61:'Regen',63:'Regen',71:'Schnee',80:'Schauer',95:'Gewitter' };
+      document.getElementById('temp').textContent = `${Math.round(data.current.temperature_2m)}°C`;
+      document.getElementById('weather-desc').textContent = codes[data.current.weather_code] || 'Berlin';
+    } catch (e) {
+      document.getElementById('weather-desc').textContent = 'Offline';
+    }
+  }
+
+  async function refreshTransit() {
+    const list = document.getElementById('departures');
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/sbahn?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const deps = await res.json();
+      list.innerHTML = '';
+
+      if (!deps.length) {
+        list.innerHTML = '<div class="empty">Aktuell keine S25/S26 Richtung Innenstadt.</div>';
+        return;
+      }
+
+      deps.forEach(d => {
+        const isChosen = chosenDepartureTime && d.time === chosenDepartureTime;
+        const timePrefix = d.time ? `${d.time} · ` : '';
+        const delayHtml = d.delayMin > 0
+          ? `<div class="delay-late">${timePrefix}+${d.delayMin} Min.</div>`
+          : (d.delayMin < 0 ? `<div class="delay-ok">${timePrefix}${d.delayMin} Min.</div>` : `<div class="delay-ok">${timePrefix}pünktlich</div>`);
+
+        list.innerHTML += `
+          <div class="dep-item${isChosen ? ' chosen' : ''}">
+            <div class="dep-left">
+              <span class="line-badge">${d.line}</span>
+              <span class="dep-dir">${d.direction}</span>
+              ${isChosen ? '<span class="chosen-tag">Dein Zug</span>' : ''}
+            </div>
+            <div class="dep-right">
+              <div class="dep-in">${d.inMin === 0 ? 'jetzt' : 'in ' + d.inMin + ' min'}</div>
+              ${delayHtml}
+            </div>
+          </div>`;
+      });
+    } catch (e) {
+      list.innerHTML = `<div class="empty">S-Bahn Fehler: ${e.message}</div>`;
+    }
+  }
+
+  function parseICalDate(rawLine) {
+    const val = rawLine.split(':').pop().trim();
+    const y = parseInt(val.slice(0, 4), 10);
+    const m = parseInt(val.slice(4, 6), 10) - 1;
+    const d = parseInt(val.slice(6, 8), 10);
+    if (val.length === 8) return { date: new Date(y, m, d, 0, 0), allDay: true };
+    const hh = parseInt(val.slice(9, 11), 10);
+    const mm = parseInt(val.slice(11, 13), 10);
+    const dt = val.endsWith('Z') ? new Date(Date.UTC(y, m, d, hh, mm)) : new Date(y, m, d, hh, mm);
+    return { date: dt, allDay: false };
+  }
+
+  function cleanLocationText(str) {
+    if (!str) return '';
+    return str
+      .replace(/\([^)]*ehem[^)]*\)/gi, '')
+      .replace(/[,\-–\/\|]\s*ehem.*$/gi, '')
+      .replace(/ehem(?:aliger|alige|aliges|\.)?\s*raum.*$/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function parseRoomAndAddress(rawLoc) {
+    const cleaned = cleanLocationText(rawLoc);
+    if (!cleaned) return null;
+    let room = cleaned;
+    let address = '';
+
+    const parenMatch = room.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+    if (parenMatch) {
+      room = parenMatch[1].trim();
+      address = parenMatch[2].trim();
+    } else if (room.includes(',')) {
+      const parts = room.split(',');
+      room = parts[0].trim();
+      address = parts.slice(1).join(', ').trim();
+    } else if (room.includes(' - ')) {
+      const parts = room.split(' - ');
+      room = parts[0].trim();
+      address = parts.slice(1).join(' - ').trim();
+    }
+
+    if (!address) {
+      const upper = room.toUpperCase();
+      if (upper.includes('CCM') || upper.includes('CHARITÉPLATZ') || upper.includes('VIRCHOWWEG') || upper.includes('HUFELANDWEG') || upper.includes('LUISENSTR')) {
+        address = 'Campus Charité Mitte (10117 Berlin)';
+      } else if (upper.includes('CVK') || upper.includes('AUGUSTENBURGER')) {
+        address = 'Campus Virchow-Klinikum (13353 Berlin)';
+      } else if (upper.includes('CBF') || upper.includes('HINDENBURGDAMM')) {
+        address = 'Campus Benjamin Franklin (12203 Berlin)';
+      } else if (upper.includes('BUCH')) {
+        address = 'Campus Berlin-Buch (13125 Berlin)';
+      } else {
+        address = 'Charité Berlin';
+      }
+    }
+    return { room, address };
+  }
+
+  async function refreshCalendar() {
+    const container = document.getElementById('calendar-list');
+    const calStatusEl = document.getElementById('cal-status');
+    const roomsList = document.getElementById('rooms-list');
+    const nextUniDayEl = document.getElementById('next-uni-day');
+    const commuteTimeEl = document.getElementById('commute-time');
+    const commuteSubEl = document.getElementById('commute-sub');
+
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/cal?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const blocks = text.split('BEGIN:VEVENT').slice(1);
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+      const afterTomorrowStart = new Date(todayStart.getTime() + 2 * 86400000);
+      const endWindow = new Date(todayStart.getTime() + 14 * 86400000);
+      const events = [];
+
+      blocks.forEach(b => {
+        const lines = b.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+        let summary = '', startObj = null, endObj = null, location = '';
+        lines.forEach(l => {
+          if (l.startsWith('SUMMARY')) summary = l.split(':').slice(1).join(':').replace(/\\,/g, ',').replace(/\\;/g, ';');
+          if (l.startsWith('LOCATION')) location = cleanLocationText(l.split(':').slice(1).join(':').replace(/\\,/g, ',').replace(/\\;/g, ';'));
+          if (l.startsWith('DTSTART')) startObj = parseICalDate(l);
+          if (l.startsWith('DTEND')) endObj = parseICalDate(l);
+        });
+        if (!startObj || startObj.allDay) return;
+        const dtstart = startObj.date;
+        const dtend = endObj ? endObj.date : new Date(dtstart.getTime() + 45 * 60000);
+        if (dtend >= now && dtstart <= endWindow) {
+          events.push({ summary, dtstart, dtend, location });
+        }
+      });
+
+      events.sort((a, b) => a.dtstart - b.dtstart);
+      if (!events.length) {
+        calStatusEl.textContent = '--';
+        container.innerHTML = '<div class="empty">Keine anstehenden Uni-Termine gefunden.</div>';
+        nextUniDayEl.textContent = '--';
+        roomsList.innerHTML = '<div class="empty">Keine Räume.</div>';
+        commuteTimeEl.textContent = '--:--';
+        commuteSubEl.textContent = 'Keine Termine';
+        return;
+      }
+
+      const getDayLabel = (dt) => {
+        const evDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const datePart = dt.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        if (evDay.getTime() === todayStart.getTime()) return `Heute · ${datePart}`;
+        if (evDay.getTime() === tomorrowStart.getTime()) return `Morgen · ${datePart}`;
+        if (evDay.getTime() === afterTomorrowStart.getTime()) return `Übermorgen · ${datePart}`;
+        return datePart;
+      };
+
+      const targetDateStr = events[0].dtstart.toDateString();
+      const dayLabel = getDayLabel(events[0].dtstart);
+      calStatusEl.textContent = dayLabel;
+      nextUniDayEl.textContent = dayLabel.split(' · ')[0];
+
+      const dayEvents = events.filter(ev => ev.dtstart.toDateString() === targetDateStr);
+
+      const isLecture = (title) => {
+        const t = (title || '').trim();
+        return /^vl\b/i.test(t) || /\bvl\s*[:\-–]/i.test(t) || /vorlesung/i.test(t);
+      };
+
+      const minStartMin = Math.min(...dayEvents.map(e => e.dtstart.getHours() * 60 + e.dtstart.getMinutes()));
+      const maxEndMin = Math.max(...dayEvents.map(e => e.dtend.getHours() * 60 + e.dtend.getMinutes()));
+      const startHour = Math.max(0, Math.floor((minStartMin - 30) / 60));
+      const endHour = Math.min(24, Math.ceil((maxEndMin + 30) / 60));
+      const totalHours = Math.max(2, endHour - startHour);
+
+      const availHeight = Math.max(260, container.clientHeight - 10);
+      const pxPerHour = Math.max(46, Math.floor(availHeight / totalHours));
+      const canvasHeight = totalHours * pxPerHour;
+
+      let htmlOut = `<div class="timeline-canvas" style="height:${canvasHeight}px;">`;
+
+      for (let h = startHour; h <= endHour; h++) {
+        const topPx = (h - startHour) * pxPerHour;
+        const hStr = String(h).padStart(2, '0') + ':00';
+        htmlOut += `<div class="hour-row" style="top:${topPx}px;"><span class="hour-label">${hStr}</span></div>`;
+      }
+
+      if (targetDateStr === now.toDateString()) {
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        if (nowMin >= startHour * 60 && nowMin <= endHour * 60) {
+          const nowTop = ((nowMin - startHour * 60) / 60) * pxPerHour;
+          htmlOut += `<div class="now-line" style="top:${nowTop}px;"></div>`;
+        }
+      }
+
+      dayEvents.forEach(ev => {
+        const sMin = ev.dtstart.getHours() * 60 + ev.dtstart.getMinutes();
+        const eMin = ev.dtend.getHours() * 60 + ev.dtend.getMinutes();
+        const topPx = ((sMin - startHour * 60) / 60) * pxPerHour + 1;
+        const heightPx = Math.max(30, ((eMin - sMin) / 60) * pxPerHour - 3);
+        const startStr = ev.dtstart.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const endStr = ev.dtend.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const dutyCls = isLecture(ev.summary) ? '' : ' duty';
+
+        htmlOut += `
+          <div class="tl-event${dutyCls}" style="top:${topPx}px; height:${heightPx}px;">
+            <div class="tl-event-head">${startStr} – ${endStr} Uhr</div>
+            <div class="tl-event-title">${ev.summary}</div>
+            ${heightPx >= 52 && ev.location ? `<div class="tl-event-loc">${ev.location}</div>` : ''}
+          </div>`;
+      });
+
+      htmlOut += '</div>';
+      container.innerHTML = htmlOut;
+
+      const roomCounts = new Map();
+      dayEvents.forEach(ev => {
+        if (!ev.location) return;
+        const parsed = parseRoomAndAddress(ev.location);
+        if (!parsed) return;
+        const key = `${parsed.room}|||${parsed.address}`;
+        roomCounts.set(key, (roomCounts.get(key) || 0) + 1);
+      });
+
+      if (!roomCounts.size) {
+        roomsList.innerHTML = '<div class="empty">Keine Raumangaben für diesen Tag.</div>';
+      } else {
+        roomsList.innerHTML = '';
+        roomCounts.forEach((count, key) => {
+          const [room, address] = key.split('|||');
+          roomsList.innerHTML += `
+            <div class="room-item">
+              <div class="room-info">
+                <div class="room-name">${room}</div>
+                <div class="room-addr">${address}</div>
+              </div>
+              <div class="room-count">${count}×</div>
+            </div>`;
+        });
+      }
+
+      const mandatoryEvents = dayEvents.filter(ev => !isLecture(ev.summary));
+
+      if (!mandatoryEvents.length) {
+        commuteTimeEl.textContent = 'Frei';
+        commuteSubEl.textContent = 'Nur Vorlesung (keine Pflicht)';
+      } else {
+        const firstDuty = mandatoryEvents[0];
+        const dutyStartStr = firstDuty.dtstart.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        commuteSubEl.textContent = `Prüfe S-Bahn für ${dutyStartStr} Uhr...`;
+        const cRes = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/commute?start=' + encodeURIComponent(firstDuty.dtstart.toISOString()));
+        if (!cRes.ok) throw new Error('Commute HTTP ' + cRes.status);
+        const cData = await cRes.json();
+        chosenDepartureTime = cData.sbahnDep;
+        chosenLineName = cData.line;
+        commuteTimeEl.textContent = cData.leaveHome + ' Uhr';
+        const estTag = cData.estimated ? 'ca. ' : '';
+        commuteSubEl.textContent = `${estTag}${cData.line} · Lio ${cData.sbahnDep} → Friedr. ${cData.sbahnArr}`;
+        refreshTransit();
+      }
+
+    } catch (e) {
+      container.innerHTML = `<div class="empty">Fehler: ${e.message}</div>`;
+      commuteSubEl.textContent = e.message;
+    }
+  }
+
+  function renderHeatmap(mapData) {
+    const grid = document.getElementById('anki-heatmap');
+    if (!grid) return;
+    const now = new Date();
+    const todayKey = now.toISOString().slice(0, 10);
+
+    // Dynamische Schwellenwerte aus deinen bisherigen Lerntagen berechnen
+    const vals = Object.values(mapData || {}).filter(v => v > 0).sort((a, b) => a - b);
+    const q1 = vals.length ? vals[Math.floor(vals.length * 0.25)] : 20;
+    const q2 = vals.length ? vals[Math.floor(vals.length * 0.50)] : 60;
+    const q3 = vals.length ? vals[Math.floor(vals.length * 0.75)] : 120;
+
+    // 20 Wochen (140 Tage) passend auf Montag bis Sonntag ausrichten
+    const dayOfWeekMon0 = (now.getDay() + 6) % 7; // Mo=0 .. So=6
+    const totalDays = 19 * 7 + dayOfWeekMon0 + 1;
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (totalDays - 1));
+
+    let cellsHtml = '';
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${day}`;
+      const count = (mapData && mapData[key]) || 0;
+
+      let lvl = '';
+      if (count > 0) {
+        if (count <= q1) lvl = ' hm-l1';
+        else if (count <= q2) lvl = ' hm-l2';
+        else if (count <= q3) lvl = ' hm-l3';
+        else lvl = ' hm-l4';
+      }
+      const isToday = (key === todayKey) ? ' hm-today' : '';
+      cellsHtml += `<div class="hm-cell${lvl}${isToday}" title="${key}: ${count} Reviews"></div>`;
+    }
+    grid.innerHTML = cellsHtml;
+  }
+
+  async function refreshAnki() {
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/anki?t=' + Date.now());
+      const data = await res.json();
+      if (data.error) {
+        document.getElementById('anki-due').textContent = 'Err';
+        return;
+      }
+      const dueEl = document.getElementById('anki-due');
+      dueEl.textContent = data.due;
+      dueEl.className = data.due === 0 ? 'anki-val done' : 'anki-val';
+      document.getElementById('anki-rev').textContent = data.reviewedToday;
+      document.getElementById('anki-streak').textContent = data.streak;
+      renderHeatmap(data.heatmap || {});
+    } catch (e) {}
+  }
+
+  refreshAnki();
+  setInterval(refreshAnki, 60000);
+
+  refreshWeather();
+  refreshTransit();
+  refreshCalendar();
+  setInterval(refreshWeather, 600000);
+  setInterval(refreshTransit, 30000);
+  setInterval(refreshCalendar, 300000);
+</script>
+</body>
+</html>
