@@ -308,6 +308,7 @@
   .hm-cell.gym-push { background: #0a84ff !important; }
   .hm-cell.gym-pull { background: #30d158 !important; }
   .hm-cell.gym-legs { background: #ff9f0a !important; }
+  .hm-cell.bib-active { background: #64d2ff !important; }
 
   #screen-2 {
     padding: max(env(safe-area-inset-top), 28px) 28px 28px 28px !important;
@@ -433,6 +434,17 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px; color:#8e8e93;">
         <span id="gym-today-badge">Heute: Ruhetag</span>
         <span id="gym-total-badge">0 Workouts</span>
+      </div>
+    </div>
+    <div class="card bib-section" style="display:flex; flex-direction:column; justify-content:space-between;">
+      <div class="card-label" style="margin-bottom:8px;">
+        <span>Bib · Lern-Heatmap</span>
+        <span style="font-size:11px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Bibliothek</span>
+      </div>
+      <div class="heatmap-grid" id="bib-heatmap" style="width:100%;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px; color:#8e8e93;">
+        <span id="bib-today-badge">Heute: Zuhause</span>
+        <span id="bib-total-badge">0 Tage</span>
       </div>
     </div>
   </div>
@@ -978,7 +990,40 @@
         delBibBtn.style.display = 'none';
       }
 
+      const p1BibBadge = document.getElementById('bib-today-badge');
+      const p1BibTotal = document.getElementById('bib-total-badge');
+      if (p1BibBadge) {
+        p1BibBadge.textContent = todayBib ? 'Heute: Bib' : 'Heute: Zuhause';
+        p1BibBadge.style.color = todayBib ? '#64d2ff' : '#8e8e93';
+      }
+      if (p1BibTotal) {
+        p1BibTotal.textContent = Object.keys(bibMap).length + ' Tage';
+      }
+
       renderGymHeatmap();
+      renderBibHeatmap();
+    }
+
+    function renderBibHeatmap() {
+      const grid = document.getElementById('bib-heatmap');
+      if (!grid) return;
+      const now = new Date();
+      const todayKey = getLocalTodayKey();
+      const bibMap = trackerState.bib || {};
+
+      const ankiCells = document.querySelectorAll('#anki-heatmap .hm-cell').length || 120;
+      let cellsHtml = '';
+      for (let i = ankiCells - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const active = !!bibMap[k];
+        const cls = active ? ' bib-active' : '';
+        const isToday = (k === todayKey) ? ' today' : '';
+        const label = active ? 'Bibliothek' : 'Keine Bib';
+        cellsHtml += '<div class="hm-cell' + cls + isToday + '" title="' + k + ': ' + label + '"></div>';
+      }
+      grid.innerHTML = cellsHtml;
     }
 
     async function saveTrackerData() {
@@ -1038,7 +1083,7 @@
 
     // Initiales Laden & nach Anki-Render nochmals synchronisieren
     loadTrackerData();
-    setTimeout(renderGymHeatmap, 1500);
+    setTimeout(() => { renderGymHeatmap(); renderBibHeatmap(); }, 1500);
     setInterval(loadTrackerData, 60000);
   })();
 </script>
