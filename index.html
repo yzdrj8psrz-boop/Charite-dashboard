@@ -571,6 +571,19 @@
 
 <script>
   (function() {
+    function tick() {
+      var now = new Date();
+      var c = document.getElementById('clock');
+      var d = document.getElementById('date-str');
+      if (c) c.textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      if (d) d.textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
+
+  (function() {
     // --- SWIPE LOGIK (ohne Punkte) ---
     let activeScreen = 0;
     let sx = 0, sy = 0;
