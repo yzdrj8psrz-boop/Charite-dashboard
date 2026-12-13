@@ -273,8 +273,118 @@
 
 
 
+
+
+
+
+<style id="swipe-style">
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background-color: #000000 !important;
+    touch-action: pan-y !important;
+  }
+  #pages-track {
+    display: flex !important;
+    width: 200vw !important;
+    height: 100vh !important;
+    transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1) !important;
+    will-change: transform;
+  }
+  .dash-screen {
+    flex: 0 0 100vw !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+  #screen-1 {
+    display: grid !important;
+  }
+  /* Gym Heatmap 3 Farben im exakt selben Format wie Anki */
+  .hm-cell.gym-push { background: #0a84ff !important; }
+  .hm-cell.gym-pull { background: #30d158 !important; }
+  .hm-cell.gym-legs { background: #ff9f0a !important; }
+
+  #screen-2 {
+    padding: max(env(safe-area-inset-top), 28px) 28px 28px 28px !important;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: #000000;
+  }
+  .p2-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .p2-card {
+    background: #111113;
+    border: 1px solid #26262b;
+    border-radius: 20px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .tracker-main-btn {
+    width: 100%;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #2c2c32;
+    background: #1a1a1e;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    touch-action: manipulation;
+  }
+  .gym-options {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .gym-options.open {
+    display: grid;
+  }
+  .gym-opt-btn {
+    padding: 16px 10px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s, border-color 0.15s;
+  }
+  .gym-opt-btn:active { transform: scale(0.96); }
+  .gym-opt-btn.selected { border-color: #ffffff; }
+  .del-btn {
+    background: rgba(255, 69, 58, 0.14);
+    color: #ff453a;
+    border: 1px solid rgba(255, 69, 58, 0.3);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+</style>
+
 </head>
 <body>
+<div id="pages-track">
+  <div id="screen-1" class="dash-screen">
   <div class="card clock-weather">
     <div><div id="clock">--:--</div><div><span id="date-str" style="display:inline;">Lade Datum...</span><span id="night-btn" onclick="toggleNight()">☾ Nacht</span></div></div>
     <div class="weather-box"><div id="temp">--°</div><div id="weather-desc">Berlin</div></div>
@@ -293,21 +403,36 @@
   <div class="card cal-section">
     <div class="card-label"><span>Charité Tagesverlauf</span><span id="cal-status">--</span></div>
     <div class="timeline-wrap" id="calendar-list"><div class="empty">Lade Tagesverlauf...</div></div>
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+      <div class="card-label" style="margin-bottom:6px;"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
+      <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
+    </div>
   </div>
   <div class="right-col">
     <div class="card transit-section">
       <div class="card-label"><span>Lio → Innenstadt</span><span>S25 / S26</span></div>
-      <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
-    </div>
-    <div class="card rooms-section">
-      <div class="card-label"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
-      <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
-      <div class="commute-box">
+      <div class="commute-box" style="margin-top:0; margin-bottom:10px;">
         <div class="commute-left">
           <div class="commute-label">Zuhause losgehen</div>
           <div class="commute-sub" id="commute-sub">Suche 1. Pflichttermin...</div>
         </div>
         <div class="commute-time" id="commute-time">--:--</div>
+      </div>
+      <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
+    </div>
+    <div class="card gym-section" style="display:flex; flex-direction:column; justify-content:space-between;">
+      <div class="card-label" style="margin-bottom:8px;">
+        <span>Gym · Workout Heatmap</span>
+        <span style="display:flex; gap:10px; font-size:11px; text-transform:none; letter-spacing:0;">
+          <span style="color:#0a84ff;">● Push</span>
+          <span style="color:#30d158;">● Pull</span>
+          <span style="color:#ff9f0a;">● Legs</span>
+        </span>
+      </div>
+      <div class="heatmap-grid" id="gym-heatmap" style="width:100%;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px; color:#8e8e93;">
+        <span id="gym-today-badge">Heute: Ruhetag</span>
+        <span id="gym-total-badge">0 Workouts</span>
       </div>
     </div>
   </div>
@@ -684,118 +809,62 @@
   setInterval(refreshCalendar, 300000);
 </script>
 
-
-
-
-
-
-<style id="swipe-style">
-  html, body {
-    overflow-x: hidden !important;
-    background-color: #000000 !important;
-  }
-  #page-2-overlay {
-    position: fixed;
-    top: 0;
-    left: 100vw;
-    width: 100vw;
-    height: 100vh;
-    background: #000000;
-    color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-    padding: max(env(safe-area-inset-top), 32px) 28px 28px 28px;
-    box-sizing: border-box;
-    z-index: 99990;
-    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  #page-2-overlay.open {
-    transform: translateX(-100vw);
-  }
-  .p2-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 18px;
-  }
-  .p2-card {
-    background: #141416;
-    border: 1px solid #2c2c30;
-    border-radius: 18px;
-    padding: 20px;
-  }
-  .p2-btn {
-    width: 54px;
-    height: 54px;
-    border-radius: 14px;
-    border: none;
-    font-size: 28px;
-    font-weight: 600;
-    color: #fff;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  #page-dots {
-    position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 10px;
-    z-index: 99999;
-  }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.3);
-    cursor: pointer;
-    transition: background 0.2s, transform 0.2s;
-  }
-  .dot.active {
-    background: #ffffff;
-    transform: scale(1.25);
-  }
-</style>
-
-<div id="page-2-overlay">
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h2 style="margin:0; font-size:22px; font-weight:700;">Seite 2 · Tracker & Tools</h2>
-    <button onclick="setPage(0)" style="background:#242428; color:#fff; border:none; border-radius:10px; padding:10px 16px; font-size:14px;">← Zurück</button>
   </div>
+  <div id="screen-2" class="dash-screen">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:22px; font-weight:700;">Tracker · Gym & Bib</h2>
+      <span style="font-size:13px; color:#8e8e93;">Nach rechts swipen für Dashboard →</span>
+    </div>
 
-  <div class="p2-grid">
-    <div class="p2-card" style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Tages-Counter</div>
-        <div id="p2-cnt-val" style="font-size:42px; font-weight:700; margin-top:4px;">0</div>
+    <div class="p2-grid">
+      <!-- GYM TRACKER -->
+      <div class="p2-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Workout Tracker</span>
+          <span id="p2-gym-status" style="font-size:13px; font-weight:600; color:#8e8e93;">Heute: Offen</span>
+        </div>
+
+        <button class="tracker-main-btn" onclick="toggleGymMenu()">
+          <span>🏋️ Gym</span>
+          <span id="gym-chevron" style="font-size:14px; color:#8e8e93;">Auswählen ▾</span>
+        </button>
+
+        <div class="gym-options" id="gym-options-box">
+          <button class="gym-opt-btn" id="btn-gym-push" style="background:#0a84ff;" onclick="logGym('push')">Push</button>
+          <button class="gym-opt-btn" id="btn-gym-pull" style="background:#30d158; color:#000;" onclick="logGym('pull')">Pull</button>
+          <button class="gym-opt-btn" id="btn-gym-legs" style="background:#ff9f0a; color:#000;" onclick="logGym('legs')">Legs</button>
+        </div>
+
+        <button class="del-btn" id="btn-gym-del" style="display:none;" onclick="deleteTodayGym()">Heutigen Gym-Eintrag löschen</button>
       </div>
-      <div style="display:flex; gap:12px;">
-        <button class="p2-btn" style="background:#242428;" onclick="updP2Cnt(-1)">−</button>
-        <button class="p2-btn" style="background:#0a84ff;" onclick="updP2Cnt(1)">+</button>
+
+      <!-- BIB TRACKER -->
+      <div class="p2-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Bibliothek Tracker</span>
+          <span id="p2-bib-count" style="font-size:13px; font-weight:600; color:#64d2ff;">0 Tage gesamt</span>
+        </div>
+
+        <button class="tracker-main-btn" id="btn-bib-log" onclick="logBib()">
+          <span>📚 Heute in der Bib</span>
+          <span id="bib-check-badge" style="font-size:14px; color:#8e8e93;">Tippen</span>
+        </button>
+
+        <button class="del-btn" id="btn-bib-del" style="display:none;" onclick="deleteTodayBib()">Heutigen Bib-Eintrag löschen</button>
       </div>
     </div>
   </div>
 </div>
 
-<div id="page-dots">
-  <div class="dot active" id="dot-0" onclick="setPage(0)"></div>
-  <div class="dot" id="dot-1" onclick="setPage(1)"></div>
-</div>
-
 <script>
   (function() {
-    let page = 0;
+    // --- SWIPE LOGIK (ohne Punkte) ---
+    let activeScreen = 0;
     let sx = 0, sy = 0;
 
-    window.setPage = function(p) {
-      page = p;
-      const ov = document.getElementById('page-2-overlay');
-      if (page === 1) ov.classList.add('open');
-      else ov.classList.remove('open');
-      document.getElementById('dot-0').classList.toggle('active', page === 0);
-      document.getElementById('dot-1').classList.toggle('active', page === 1);
+    window.switchScreen = function(idx) {
+      activeScreen = Math.max(0, Math.min(1, idx));
+      document.getElementById('pages-track').style.transform = 'translateX(-' + (activeScreen * 100) + 'vw)';
     };
 
     window.addEventListener('touchstart', function(e) {
@@ -807,155 +876,170 @@
       const dx = e.changedTouches[0].clientX - sx;
       const dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        if (dx < 0 && page === 0) window.setPage(1);
-        if (dx > 0 && page === 1) window.setPage(0);
+        if (dx < 0 && activeScreen === 0) window.switchScreen(1);
+        if (dx > 0 && activeScreen === 1) window.switchScreen(0);
       }
     }, { passive: true });
 
-    const p2Key = 'dash_p2_cnt_' + new Date().toISOString().slice(0,10);
-    let p2Cnt = parseInt(localStorage.getItem(p2Key) || '0', 10);
-    document.getElementById('p2-cnt-val').textContent = p2Cnt;
-    window.updP2Cnt = function(d) {
-      p2Cnt = Math.max(0, p2Cnt + d);
-      localStorage.setItem(p2Key, p2Cnt);
-      document.getElementById('p2-cnt-val').textContent = p2Cnt;
-    };
-  })();
-</script>
+    // --- GYM & BIB TRACKER MIT CLOUDFLARE KV ---
+    let trackerState = { gym: {}, bib: {} };
 
+    function getLocalTodayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
 
-
-<style id="swipe-style">
-  html, body {
-    overflow-x: hidden !important;
-    background-color: #000000 !important;
-  }
-  #page-2-overlay {
-    position: fixed;
-    top: 0;
-    left: 100vw;
-    width: 100vw;
-    height: 100vh;
-    background: #000000;
-    color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-    padding: max(env(safe-area-inset-top), 32px) 28px 28px 28px;
-    box-sizing: border-box;
-    z-index: 99990;
-    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  #page-2-overlay.open {
-    transform: translateX(-100vw);
-  }
-  .p2-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 18px;
-  }
-  .p2-card {
-    background: #141416;
-    border: 1px solid #2c2c30;
-    border-radius: 18px;
-    padding: 20px;
-  }
-  .p2-btn {
-    width: 54px;
-    height: 54px;
-    border-radius: 14px;
-    border: none;
-    font-size: 28px;
-    font-weight: 600;
-    color: #fff;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  #page-dots {
-    position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 10px;
-    z-index: 99999;
-  }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.3);
-    cursor: pointer;
-    transition: background 0.2s, transform 0.2s;
-  }
-  .dot.active {
-    background: #ffffff;
-    transform: scale(1.25);
-  }
-</style>
-
-<div id="page-2-overlay">
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h2 style="margin:0; font-size:22px; font-weight:700;">Seite 2 · Tracker & Tools</h2>
-    <button onclick="setPage(0)" style="background:#242428; color:#fff; border:none; border-radius:10px; padding:10px 16px; font-size:14px;">← Zurück</button>
-  </div>
-
-  <div class="p2-grid">
-    <div class="p2-card" style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Tages-Counter</div>
-        <div id="p2-cnt-val" style="font-size:42px; font-weight:700; margin-top:4px;">0</div>
-      </div>
-      <div style="display:flex; gap:12px;">
-        <button class="p2-btn" style="background:#242428;" onclick="updP2Cnt(-1)">−</button>
-        <button class="p2-btn" style="background:#0a84ff;" onclick="updP2Cnt(1)">+</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="page-dots">
-  <div class="dot active" id="dot-0" onclick="setPage(0)"></div>
-  <div class="dot" id="dot-1" onclick="setPage(1)"></div>
-</div>
-
-<script>
-  (function() {
-    let page = 0;
-    let sx = 0, sy = 0;
-
-    window.setPage = function(p) {
-      page = p;
-      const ov = document.getElementById('page-2-overlay');
-      if (page === 1) ov.classList.add('open');
-      else ov.classList.remove('open');
-      document.getElementById('dot-0').classList.toggle('active', page === 0);
-      document.getElementById('dot-1').classList.toggle('active', page === 1);
+    window.toggleGymMenu = function() {
+      const box = document.getElementById('gym-options-box');
+      const open = box.classList.toggle('open');
+      document.getElementById('gym-chevron').textContent = open ? 'Schließen ▴' : 'Auswählen ▾';
     };
 
-    window.addEventListener('touchstart', function(e) {
-      sx = e.touches[0].clientX;
-      sy = e.touches[0].clientY;
-    }, { passive: true });
+    function renderGymHeatmap() {
+      const grid = document.getElementById('gym-heatmap');
+      if (!grid) return;
+      const now = new Date();
+      const todayKey = getLocalTodayKey();
+      const gymMap = trackerState.gym || {};
 
-    window.addEventListener('touchend', function(e) {
-      const dx = e.changedTouches[0].clientX - sx;
-      const dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        if (dx < 0 && page === 0) window.setPage(1);
-        if (dx > 0 && page === 1) window.setPage(0);
+      // Gleiche Anzahl Kästchen wie Anki-Heatmap übernehmen (Fallback 120)
+      const ankiCells = document.querySelectorAll('#anki-heatmap .hm-cell').length || 120;
+      let cellsHtml = '';
+      for (let i = ankiCells - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const type = gymMap[k] || '';
+        const cls = type ? ' gym-' + type : '';
+        const isToday = (k === todayKey) ? ' today' : '';
+        const label = type ? type.toUpperCase() : 'Pause';
+        cellsHtml += '<div class="hm-cell' + cls + isToday + '" title="' + k + ': ' + label + '"></div>';
       }
-    }, { passive: true });
+      grid.innerHTML = cellsHtml;
+    }
 
-    const p2Key = 'dash_p2_cnt_' + new Date().toISOString().slice(0,10);
-    let p2Cnt = parseInt(localStorage.getItem(p2Key) || '0', 10);
-    document.getElementById('p2-cnt-val').textContent = p2Cnt;
-    window.updP2Cnt = function(d) {
-      p2Cnt = Math.max(0, p2Cnt + d);
-      localStorage.setItem(p2Key, p2Cnt);
-      document.getElementById('p2-cnt-val').textContent = p2Cnt;
+    function updateTrackerUI() {
+      const today = getLocalTodayKey();
+      const gymMap = trackerState.gym || {};
+      const bibMap = trackerState.bib || {};
+
+      // Gym UI aktualisieren
+      const todayGym = gymMap[today];
+      const labels = { push: 'Push', pull: 'Pull', legs: 'Legs' };
+      const colors = { push: '#0a84ff', pull: '#30d158', legs: '#ff9f0a' };
+
+      ['push', 'pull', 'legs'].forEach(t => {
+        const btn = document.getElementById('btn-gym-' + t);
+        if (btn) btn.classList.toggle('selected', todayGym === t);
+      });
+
+      const p2GymStatus = document.getElementById('p2-gym-status');
+      const p1GymBadge = document.getElementById('gym-today-badge');
+      const p1GymTotal = document.getElementById('gym-total-badge');
+      const delGymBtn = document.getElementById('btn-gym-del');
+
+      if (todayGym) {
+        p2GymStatus.textContent = 'Heute: ' + labels[todayGym];
+        p2GymStatus.style.color = colors[todayGym];
+        p1GymBadge.textContent = 'Heute: ' + labels[todayGym];
+        p1GymBadge.style.color = colors[todayGym];
+        delGymBtn.style.display = 'block';
+      } else {
+        p2GymStatus.textContent = 'Heute: Offen';
+        p2GymStatus.style.color = '#8e8e93';
+        p1GymBadge.textContent = 'Heute: Ruhetag';
+        p1GymBadge.style.color = '#8e8e93';
+        delGymBtn.style.display = 'none';
+      }
+      p1GymTotal.textContent = Object.keys(gymMap).length + ' Workouts';
+
+      // Bib UI aktualisieren
+      const todayBib = !!bibMap[today];
+      const bibBtn = document.getElementById('btn-bib-log');
+      const bibBadge = document.getElementById('bib-check-badge');
+      const delBibBtn = document.getElementById('btn-bib-del');
+      const bibCount = document.getElementById('p2-bib-count');
+
+      bibCount.textContent = Object.keys(bibMap).length + ' Tage gesamt';
+      if (todayBib) {
+        bibBtn.style.borderColor = '#30d158';
+        bibBtn.style.background = 'rgba(48, 209, 88, 0.15)';
+        bibBadge.textContent = '✓ Eingetragen';
+        bibBadge.style.color = '#30d158';
+        delBibBtn.style.display = 'block';
+      } else {
+        bibBtn.style.borderColor = '#2c2c32';
+        bibBtn.style.background = '#1a1a1e';
+        bibBadge.textContent = 'Tippen';
+        bibBadge.style.color = '#8e8e93';
+        delBibBtn.style.display = 'none';
+      }
+
+      renderGymHeatmap();
+    }
+
+    async function saveTrackerData() {
+      localStorage.setItem('charite_tracker_cache', JSON.stringify(trackerState));
+      updateTrackerUI();
+      try {
+        await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/tracker', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(trackerState)
+        });
+      } catch (e) {}
+    }
+
+    async function loadTrackerData() {
+      const cached = localStorage.getItem('charite_tracker_cache');
+      if (cached) {
+        try { trackerState = JSON.parse(cached); } catch (e) {}
+        updateTrackerUI();
+      }
+      try {
+        const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/tracker?t=' + Date.now());
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            trackerState = { gym: data.gym || {}, bib: data.bib || {} };
+            localStorage.setItem('charite_tracker_cache', JSON.stringify(trackerState));
+            updateTrackerUI();
+          }
+        }
+      } catch (e) {}
+    }
+
+    window.logGym = function(type) {
+      const today = getLocalTodayKey();
+      trackerState.gym[today] = type;
+      saveTrackerData();
     };
+
+    window.deleteTodayGym = function() {
+      const today = getLocalTodayKey();
+      delete trackerState.gym[today];
+      saveTrackerData();
+    };
+
+    window.logBib = function() {
+      const today = getLocalTodayKey();
+      trackerState.bib[today] = true;
+      saveTrackerData();
+    };
+
+    window.deleteTodayBib = function() {
+      const today = getLocalTodayKey();
+      delete trackerState.bib[today];
+      saveTrackerData();
+    };
+
+    // Initiales Laden & nach Anki-Render nochmals synchronisieren
+    loadTrackerData();
+    setTimeout(renderGymHeatmap, 1500);
+    setInterval(loadTrackerData, 60000);
   })();
 </script>
 
