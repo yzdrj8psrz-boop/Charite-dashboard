@@ -264,6 +264,15 @@
   }
 
 </style>
+
+  
+
+
+  
+
+
+
+
 </head>
 <body>
   <div class="card clock-weather">
@@ -674,5 +683,281 @@
   setInterval(refreshTransit, 30000);
   setInterval(refreshCalendar, 300000);
 </script>
+
+
+
+
+
+
+<style id="swipe-style">
+  html, body {
+    overflow-x: hidden !important;
+    background-color: #000000 !important;
+  }
+  #page-2-overlay {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: max(env(safe-area-inset-top), 32px) 28px 28px 28px;
+    box-sizing: border-box;
+    z-index: 99990;
+    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  #page-2-overlay.open {
+    transform: translateX(-100vw);
+  }
+  .p2-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+  }
+  .p2-card {
+    background: #141416;
+    border: 1px solid #2c2c30;
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .p2-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    border: none;
+    font-size: 28px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #page-dots {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 99999;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .dot.active {
+    background: #ffffff;
+    transform: scale(1.25);
+  }
+</style>
+
+<div id="page-2-overlay">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2 style="margin:0; font-size:22px; font-weight:700;">Seite 2 · Tracker & Tools</h2>
+    <button onclick="setPage(0)" style="background:#242428; color:#fff; border:none; border-radius:10px; padding:10px 16px; font-size:14px;">← Zurück</button>
+  </div>
+
+  <div class="p2-grid">
+    <div class="p2-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Tages-Counter</div>
+        <div id="p2-cnt-val" style="font-size:42px; font-weight:700; margin-top:4px;">0</div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <button class="p2-btn" style="background:#242428;" onclick="updP2Cnt(-1)">−</button>
+        <button class="p2-btn" style="background:#0a84ff;" onclick="updP2Cnt(1)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page-dots">
+  <div class="dot active" id="dot-0" onclick="setPage(0)"></div>
+  <div class="dot" id="dot-1" onclick="setPage(1)"></div>
+</div>
+
+<script>
+  (function() {
+    let page = 0;
+    let sx = 0, sy = 0;
+
+    window.setPage = function(p) {
+      page = p;
+      const ov = document.getElementById('page-2-overlay');
+      if (page === 1) ov.classList.add('open');
+      else ov.classList.remove('open');
+      document.getElementById('dot-0').classList.toggle('active', page === 0);
+      document.getElementById('dot-1').classList.toggle('active', page === 1);
+    };
+
+    window.addEventListener('touchstart', function(e) {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchend', function(e) {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0 && page === 0) window.setPage(1);
+        if (dx > 0 && page === 1) window.setPage(0);
+      }
+    }, { passive: true });
+
+    const p2Key = 'dash_p2_cnt_' + new Date().toISOString().slice(0,10);
+    let p2Cnt = parseInt(localStorage.getItem(p2Key) || '0', 10);
+    document.getElementById('p2-cnt-val').textContent = p2Cnt;
+    window.updP2Cnt = function(d) {
+      p2Cnt = Math.max(0, p2Cnt + d);
+      localStorage.setItem(p2Key, p2Cnt);
+      document.getElementById('p2-cnt-val').textContent = p2Cnt;
+    };
+  })();
+</script>
+
+
+
+<style id="swipe-style">
+  html, body {
+    overflow-x: hidden !important;
+    background-color: #000000 !important;
+  }
+  #page-2-overlay {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: max(env(safe-area-inset-top), 32px) 28px 28px 28px;
+    box-sizing: border-box;
+    z-index: 99990;
+    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  #page-2-overlay.open {
+    transform: translateX(-100vw);
+  }
+  .p2-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+  }
+  .p2-card {
+    background: #141416;
+    border: 1px solid #2c2c30;
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .p2-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    border: none;
+    font-size: 28px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #page-dots {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 99999;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .dot.active {
+    background: #ffffff;
+    transform: scale(1.25);
+  }
+</style>
+
+<div id="page-2-overlay">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2 style="margin:0; font-size:22px; font-weight:700;">Seite 2 · Tracker & Tools</h2>
+    <button onclick="setPage(0)" style="background:#242428; color:#fff; border:none; border-radius:10px; padding:10px 16px; font-size:14px;">← Zurück</button>
+  </div>
+
+  <div class="p2-grid">
+    <div class="p2-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Tages-Counter</div>
+        <div id="p2-cnt-val" style="font-size:42px; font-weight:700; margin-top:4px;">0</div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <button class="p2-btn" style="background:#242428;" onclick="updP2Cnt(-1)">−</button>
+        <button class="p2-btn" style="background:#0a84ff;" onclick="updP2Cnt(1)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page-dots">
+  <div class="dot active" id="dot-0" onclick="setPage(0)"></div>
+  <div class="dot" id="dot-1" onclick="setPage(1)"></div>
+</div>
+
+<script>
+  (function() {
+    let page = 0;
+    let sx = 0, sy = 0;
+
+    window.setPage = function(p) {
+      page = p;
+      const ov = document.getElementById('page-2-overlay');
+      if (page === 1) ov.classList.add('open');
+      else ov.classList.remove('open');
+      document.getElementById('dot-0').classList.toggle('active', page === 0);
+      document.getElementById('dot-1').classList.toggle('active', page === 1);
+    };
+
+    window.addEventListener('touchstart', function(e) {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchend', function(e) {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0 && page === 0) window.setPage(1);
+        if (dx > 0 && page === 1) window.setPage(0);
+      }
+    }, { passive: true });
+
+    const p2Key = 'dash_p2_cnt_' + new Date().toISOString().slice(0,10);
+    let p2Cnt = parseInt(localStorage.getItem(p2Key) || '0', 10);
+    document.getElementById('p2-cnt-val').textContent = p2Cnt;
+    window.updP2Cnt = function(d) {
+      p2Cnt = Math.max(0, p2Cnt + d);
+      localStorage.setItem(p2Key, p2Cnt);
+      document.getElementById('p2-cnt-val').textContent = p2Cnt;
+    };
+  })();
+</script>
+
 </body>
 </html>
