@@ -1,659 +1,1005 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Charité Dashboard</title>
-  <style>
-    :root {
-      --bg: #000000;
-      --card: #111113;
-      --card-2: #18181b;
-      --border: #26262b;
-      --text: #f5f5f7;
-      --muted: #8e8e93;
-      --accent: #0a84ff;
-      --green: #30d158;
-      --orange: #ff9f0a;
-      --red: #ff453a;
-      --cyan: #64d2ff;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
-      touch-action: pan-y;
-    }
-    body.night { filter: brightness(0.42) sepia(0.35) hue-rotate(-25deg); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>iPad StandBy Dashboard</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #111113;
+    --card-inner: #1a1a1e;
+    --border: #26262b;
+    --text: #f5f5f7;
+    --muted: #8e8e93;
+    --accent: #0a84ff;
+    --sbahn: #007734;
+    --green: #32d74b;
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --purple: #bf5af2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+  html {
+    background: #000000 !important;
+    height: 100%;
+  }
+  body {
+    background: #000000 !important; color: var(--text); height: 100dvh;
+    padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
+    display: grid; grid-template-columns: 1.32fr 0.88fr; grid-template-rows: 126px 86px 1fr;
+    gap: 16px; overflow: hidden;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+    padding: 18px 22px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .card-label {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+  }
+  .clock-weather { flex-direction: row; justify-content: space-between; align-items: center; }
+  #clock { font-size: 62px; font-weight: 700; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #date-str { font-size: 15px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+  .weather-box { text-align: right; background: var(--card-inner); padding: 12px 16px; border-radius: 18px; min-width: 120px; }
+  #temp { font-size: 32px; font-weight: 700; color: var(--orange); }
+  #weather-desc { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .anki-bar {
+    grid-column: 1; grid-row: 2;
+    background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+    padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
+  }
+  .anki-left { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+  .anki-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); }
+  .anki-metrics { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .anki-stat { display: flex; align-items: baseline; gap: 5px; }
+  .anki-val { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+  .anki-val.done { color: var(--green); }
+  .anki-val.streak { color: var(--orange); }
+  .anki-lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
 
-    #pages-track {
-      display: flex;
-      flex-direction: row;
-      width: 200vw;
-      height: 100vh;
-      transform: translateX(0vw);
-      transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1);
-      will-change: transform;
-    }
-    .dash-screen {
-      flex: 0 0 100vw;
-      width: 100vw;
-      height: 100vh;
-      overflow-y: auto;
-      padding: max(env(safe-area-inset-top), 18px) 20px 18px 20px;
-    }
+  .heatmap-grid {
+    display: grid; grid-template-rows: repeat(7, 7px); grid-auto-flow: column;
+    gap: 2.5px; flex-shrink: 0; align-items: center;
+  }
+  .hm-cell {
+    width: 7px; height: 7px; border-radius: 2px; background: #1e1e24;
+  }
+  .hm-l1 { background: #0d3b66; }
+  .hm-l2 { background: #145da0; }
+  .hm-l3 { background: #0a84ff; }
+  .hm-l4 { background: #64d2ff; }
+  .hm-today { outline: 1.5px solid var(--orange); outline-offset: 0.5px; }
 
-    /* SEITE 1 GRID */
-    #screen-1 {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      grid-template-rows: auto auto 1fr;
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px 16px;
-    }
-    .card-label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
+  .cal-section { grid-column: 1; grid-row: 3; }
+  .list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 0; }
 
-    /* UHR & WETTER */
-    .clock-weather {
-      grid-column: 1 / 3;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 18px;
-    }
-    #clock {
-      font-size: 42px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-    #date-str { font-size: 13px; color: var(--muted); margin-top: 4px; display: inline-block; }
-    #night-btn {
-      margin-left: 10px;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 99px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .weather-box { text-align: right; }
-    #temp { font-size: 32px; font-weight: 700; line-height: 1; }
-    #weather-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  /* Tagesverlauf Timeline */
+  .timeline-wrap { position: relative; flex: 1; overflow-y: auto; padding-right: 4px; min-height: 0; }
+  .timeline-canvas { position: relative; width: 100%; }
+  .hour-row {
+    position: absolute; left: 0; right: 0; border-top: 1px solid #222227;
+    display: flex; align-items: flex-start; pointer-events: none;
+  }
+  .hour-label {
+    width: 46px; font-size: 11px; font-weight: 600; color: var(--muted);
+    transform: translateY(-7px); font-variant-numeric: tabular-nums;
+  }
+  .tl-event {
+    position: absolute; left: 52px; right: 2px;
+    background: rgba(10, 132, 255, 0.16); border: 1px solid rgba(10, 132, 255, 0.35);
+    border-left: 4px solid var(--accent); border-radius: 12px;
+    padding: 6px 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+  }
+  .tl-event.duty {
+    background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.38);
+    border-left-color: var(--orange);
+  }
+  .tl-event-head { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
+  .tl-event.duty .tl-event-head { color: var(--orange); }
+  .tl-event-title { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-event-loc { font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now-line { position: absolute; left: 46px; right: 0; height: 2px; background: var(--red); z-index: 5; pointer-events: none; }
+  .now-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 
-    /* ANKI BAR */
-    .anki-bar {
-      grid-column: 1 / 3;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 18px;
-    }
-    .anki-left { flex-shrink: 0; }
-    .anki-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
-    .anki-metrics { display: flex; gap: 16px; }
-    .anki-stat { display: flex; flex-direction: column; }
-    .anki-val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
-    .anki-val.done { color: var(--green); }
-    .anki-val.streak { color: var(--orange); }
-    .anki-lbl { font-size: 11px; color: var(--muted); }
-    .heatmap-grid {
-      display: grid;
-      grid-template-columns: repeat(30, 1fr);
-      gap: 3px;
-      flex: 1;
-    }
-    .hm-cell {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 2px;
-      background: #1c1c20;
-    }
-    .hm-cell.l1 { background: #0e4429; }
-    .hm-cell.l2 { background: #006d32; }
-    .hm-cell.l3 { background: #26a641; }
-    .hm-cell.l4 { background: #39d353; }
-    .hm-cell.today { outline: 1.5px solid #ffffff; }
-    .hm-cell.gym-push { background: #0a84ff; }
-    .hm-cell.gym-pull { background: #30d158; }
-    .hm-cell.gym-legs { background: #ff9f0a; }
-    .hm-cell.bib-active { background: #64d2ff; }
+  /* Rechte Spalte */
+  .right-col {
+    grid-column: 2; grid-row: 1 / 4;
+    display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+  }
+  .transit-section { flex: 1; padding: 16px 18px; min-height: 0; }
+  .rooms-section { flex: 1; padding: 16px 18px; min-height: 0; justify-content: space-between; }
 
-    /* KALENDER & RÄUME */
-    .cal-section {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .timeline-wrap {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .cal-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--card-2);
-      font-size: 13px;
-      gap: 10px;
-    }
-    .cal-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; flex-shrink: 0; }
-    .cal-title { font-weight: 500; flex: 1; }
-    .cal-room { font-size: 11px; color: var(--cyan); flex-shrink: 0; }
+  .dep-item { background: var(--card-inner); border-radius: 13px; padding: 9px 13px; display: flex; justify-content: space-between; align-items: center; border: 1px solid transparent; }
+  .dep-item.chosen {
+    background: rgba(255, 159, 10, 0.16); border-color: rgba(255, 159, 10, 0.55);
+    border-left: 4px solid var(--orange);
+  }
+  .chosen-tag {
+    background: var(--orange); color: #000; font-size: 9px; font-weight: 800;
+    padding: 2px 5px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.4px; flex-shrink: 0;
+  }
+  .dep-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .line-badge { background: var(--sbahn); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 8px; border-radius: 8px; flex-shrink: 0; }
+  .dep-dir { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dep-right { text-align: right; flex-shrink: 0; margin-left: 8px; }
+  .dep-in { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .delay-ok { font-size: 11px; color: var(--green); }
+  .delay-late { font-size: 11px; color: var(--red); font-weight: 700; }
 
-    /* RECHTE SPALTE */
-    .right-col {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-    }
-    .commute-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(10, 132, 255, 0.12);
-      border: 1px solid rgba(10, 132, 255, 0.3);
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-    }
-    .commute-label { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; }
-    .commute-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .commute-time { font-size: 22px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  .room-item {
+    background: var(--card-inner); border-left: 4px solid var(--purple);
+    border-radius: 13px; padding: 9px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .room-info { min-width: 0; }
+  .room-name { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-addr { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-count {
+    background: rgba(191, 90, 242, 0.18); color: var(--purple);
+    font-weight: 800; font-size: 13px; padding: 4px 9px; border-radius: 9px; flex-shrink: 0;
+  }
 
-    .list { display: flex; flex-direction: column; gap: 6px; }
-    .dep-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      border-radius: 9px;
-      background: var(--card-2);
-      font-size: 13px;
-    }
-    .line-badge {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #006f3c;
-      color: #fff;
-      margin-right: 6px;
-    }
-    .empty { font-size: 12px; color: var(--muted); padding: 4px 0; }
+  .commute-box {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .commute-left { min-width: 0; flex: 1; }
+  .commute-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--orange); }
+  .commute-sub { font-size: 12px; color: var(--text); opacity: 0.82; margin-top: 3px; white-space: normal; line-height: 1.3; }
+  .commute-time {
+    background: rgba(255, 159, 10, 0.18); color: var(--orange);
+    font-size: 18px; font-weight: 800; padding: 6px 10px; border-radius: 12px;
+    font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  @media (orientation: portrait) {
+    body.night-mode {
+    background: #000000;
+    filter: brightness(0.45);
+  }
+  body.night-mode .card, body.night-mode .anki-bar {
+    background: #050506;
+    border-color: #151518;
+  }
+  body.night-mode #clock,
+  body.night-mode .tl-event-head,
+  body.night-mode .commute-time,
+  body.night-mode .anki-val,
+  body.night-mode .dep-in {
+    color: #ff453a !important;
+  }
+  body.night-mode .line-badge,
+  body.night-mode .chosen-tag {
+    background: #7a1c17 !important;
+    color: #ff9f9a !important;
+  }
+  #clock { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
 
-    /* KOMPAKTE MINI-HEATMAPS NEBENEINANDER */
-    .mini-heatmaps-row {
+  body {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      grid-template-rows: 108px 84px 1.25fr 0.95fr;
+      padding: 14px;
       gap: 12px;
+      height: 100vh;
+      overflow: hidden;
     }
-    .mini-hm-card {
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+    .clock-weather {
+      grid-column: 1 / 3; grid-row: 1;
+      padding: 12px 18px;
     }
-    .mini-hm-grid {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
+    #clock { font-size: 52px; }
+    #date-str { font-size: 14px; margin-top: 3px; }
+    .weather-box { padding: 8px 14px; min-width: 105px; }
+    #temp { font-size: 26px; }
+
+    .anki-bar {
+      grid-column: 1 / 3; grid-row: 2;
+      padding: 10px 16px;
+    }
+    .heatmap-grid {
+      grid-template-rows: repeat(7, 7.5px);
       gap: 3px;
-      width: 100%;
     }
-    .mini-hm-grid .hm-cell {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 2px;
-    }
+    .hm-cell { width: 7.5px; height: 7.5px; }
 
-    /* MENSA HU NORD */
-    .mensa-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-      padding: 5px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      font-size: 13px;
+    .cal-section {
+      grid-column: 1 / 3; grid-row: 3;
+      padding: 14px 16px;
     }
-    .mensa-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .mensa-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mensa-price { color: var(--green); font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .tl-event { padding: 5px 10px; }
+    .tl-event-title { font-size: 13px; white-space: normal; line-height: 1.2; }
 
-    /* SEITE 2 TRACKER */
-    #screen-2 {
-      padding: max(env(safe-area-inset-top), 28px) 28px 28px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      background: var(--bg);
+    /* right-col im Hochformat auflösen, damit S-Bahn & Räume nebeneinander in Zeile 4 liegen */
+    .right-col {
+      display: contents;
     }
-    .p2-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
+    .transit-section {
+      grid-column: 1; grid-row: 4;
+      padding: 14px;
     }
-    .p2-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+    .rooms-section {
+      grid-column: 2; grid-row: 4;
+      padding: 14px;
     }
-    .tracker-main-btn {
-      width: 100%;
-      padding: 18px;
-      border-radius: 14px;
-      border: 1px solid #2c2c32;
-      background: var(--card-2);
-      color: #fff;
-      font-size: 20px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .gym-options { display: none; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .gym-options.open { display: grid; }
-    .gym-opt-btn {
-      padding: 16px 10px;
-      border-radius: 14px;
-      border: 2px solid transparent;
-      font-size: 16px;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
-    }
-    .gym-opt-btn.selected { border-color: #ffffff; }
-    .del-btn {
-      background: rgba(255, 69, 58, 0.14);
-      color: var(--red);
-      border: 1px solid rgba(255, 69, 58, 0.3);
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-  </style>
+    .dep-item { padding: 7px 10px; }
+    .dep-dir { font-size: 13px; }
+    .dep-in { font-size: 15px; }
+    .room-item { padding: 7px 10px; }
+    .room-name { font-size: 13px; white-space: normal; line-height: 1.2; }
+    .room-addr { white-space: normal; line-height: 1.2; }
+    .commute-box { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 8px; margin-top: 8px; }
+    .commute-sub { font-size: 12px; }
+    .commute-time { text-align: center; font-size: 17px; padding: 6px 10px; }
+  }
+  body.night-mode {
+    background: #000000 !important;
+  }
+  body.night-mode > * {
+    filter: brightness(0.38) !important;
+  }
+  body.night-mode .card, body.night-mode .anki-bar, body.night-mode .weather-box {
+    background: #050506 !important;
+    border-color: #151518 !important;
+  }
+  body.night-mode #clock,
+  body.night-mode #temp,
+  body.night-mode .tl-event-head,
+  body.night-mode .commute-time,
+  body.night-mode .anki-val,
+  body.night-mode .dep-in {
+    color: #ff453a !important;
+  }
+  body.night-mode .line-badge,
+  body.night-mode .chosen-tag {
+    background: #6e1813 !important;
+    color: #ff9f9a !important;
+  }
+  #night-btn {
+    display: inline-block; margin-left: 10px; padding: 2px 8px;
+    border-radius: 8px; background: #1e1e24; color: #f5f5f7;
+    font-size: 13px; cursor: pointer; user-select: none;
+  }
+
+
+  .mini-heatmaps-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .mini-hm-card {
+    padding: 12px 14px !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .mini-hm-grid {
+    display: grid !important;
+    grid-template-columns: repeat(12, 1fr) !important;
+    gap: 3px !important;
+    width: 100%;
+  }
+  .mini-hm-grid .hm-cell {
+    width: 100% !important;
+    aspect-ratio: 1 / 1;
+    height: auto !important;
+    border-radius: 2px;
+  }
+  .mensa-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 13px;
+  }
+  .mensa-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .mensa-name {
+    color: #f5f5f7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mensa-price {
+    color: #30d158;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+</style>
+
+  
+
+
+  
+
+
+
+
+
+
+
+
+<style id="swipe-style">
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background-color: #000000 !important;
+    touch-action: pan-y !important;
+  }
+  #pages-track {
+    display: flex !important;
+    width: 200vw !important;
+    height: 100vh !important;
+    transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1) !important;
+    will-change: transform;
+  }
+  .dash-screen {
+    flex: 0 0 100vw !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+  #screen-1 {
+    display: grid !important;
+  }
+  /* Gym Heatmap 3 Farben im exakt selben Format wie Anki */
+  .hm-cell.gym-push { background: #0a84ff !important; }
+  .hm-cell.gym-pull { background: #30d158 !important; }
+  .hm-cell.gym-legs { background: #ff9f0a !important; }
+  .hm-cell.bib-active { background: #64d2ff !important; }
+
+  #screen-2 {
+    padding: max(env(safe-area-inset-top), 28px) 28px 28px 28px !important;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: #000000;
+  }
+  .p2-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .p2-card {
+    background: #111113;
+    border: 1px solid #26262b;
+    border-radius: 20px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .tracker-main-btn {
+    width: 100%;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #2c2c32;
+    background: #1a1a1e;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    touch-action: manipulation;
+  }
+  .gym-options {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .gym-options.open {
+    display: grid;
+  }
+  .gym-opt-btn {
+    padding: 16px 10px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s, border-color 0.15s;
+  }
+  .gym-opt-btn:active { transform: scale(0.96); }
+  .gym-opt-btn.selected { border-color: #ffffff; }
+  .del-btn {
+    background: rgba(255, 69, 58, 0.14);
+    color: #ff453a;
+    border: 1px solid rgba(255, 69, 58, 0.3);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+</style>
+
 </head>
 <body>
-  <div id="pages-track">
-    <!-- SEITE 1 -->
-    <div id="screen-1" class="dash-screen">
-      <div class="card clock-weather">
-        <div>
-          <div id="clock">--:--</div>
-          <div><span id="date-str">Lade Datum...</span><span id="night-btn" onclick="toggleNight()">☾ Nacht</span></div>
+<div id="pages-track">
+  <div id="screen-1" class="dash-screen">
+  <div class="card clock-weather">
+    <div><div id="clock">--:--</div><div><span id="date-str" style="display:inline;">Lade Datum...</span><span id="night-btn" onclick="toggleNight()">☾ Nacht</span></div></div>
+    <div class="weather-box"><div id="temp">--°</div><div id="weather-desc">Berlin</div></div>
+  </div>
+  <div class="anki-bar">
+    <div class="anki-left">
+      <div class="anki-title">Anki · Review Heatmap</div>
+      <div class="anki-metrics">
+        <div class="anki-stat"><span class="anki-val" id="anki-due">--</span><span class="anki-lbl">fällig</span></div>
+        <div class="anki-stat"><span class="anki-val" id="anki-rev">--</span><span class="anki-lbl">heute</span></div>
+        <div class="anki-stat"><span class="anki-val streak" id="anki-streak">--</span><span class="anki-lbl">Tage</span></div>
+      </div>
+    </div>
+    <div class="heatmap-grid" id="anki-heatmap"></div>
+  </div>
+  <div class="card cal-section">
+    <div class="card-label"><span>Charité Tagesverlauf</span><span id="cal-status">--</span></div>
+    <div class="timeline-wrap" id="calendar-list"><div class="empty">Lade Tagesverlauf...</div></div>
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+      <div class="card-label" style="margin-bottom:6px;"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
+      <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
+    </div>
+  </div>
+  <div class="right-col">
+    <div class="card transit-section">
+      <div class="card-label"><span>Lio → Innenstadt</span><span>S25 / S26</span></div>
+      <div class="commute-box" style="margin-top:0; margin-bottom:10px;">
+        <div class="commute-left">
+          <div class="commute-label">Zuhause losgehen</div>
+          <div class="commute-sub" id="commute-sub">Suche 1. Pflichttermin...</div>
         </div>
-        <div class="weather-box">
-          <div id="temp">--°</div>
-          <div id="weather-desc">Berlin</div>
+        <div class="commute-time" id="commute-time">--:--</div>
+      </div>
+      <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
+    </div>
+    <div class="mini-heatmaps-row">
+      <div class="card mini-hm-card gym-section">
+        <div class="card-label" style="margin-bottom:6px; font-size:11px;">
+          <span>Gym</span>
+          <span style="display:flex; gap:5px; font-size:10px; text-transform:none; letter-spacing:0;">
+            <span style="color:#0a84ff;">●P</span>
+            <span style="color:#30d158;">●P</span>
+            <span style="color:#ff9f0a;">●L</span>
+          </span>
+        </div>
+        <div class="mini-hm-grid" id="gym-heatmap"></div>
+        <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
+          <span id="gym-today-badge">Ruhetag</span>
+          <span id="gym-total-badge">0×</span>
         </div>
       </div>
 
-      <div class="anki-bar">
-        <div class="anki-left">
-          <div class="anki-title">Anki · Review Heatmap</div>
-          <div class="anki-metrics">
-            <div class="anki-stat"><span class="anki-val" id="anki-due">--</span><span class="anki-lbl">fällig</span></div>
-            <div class="anki-stat"><span class="anki-val" id="anki-rev">--</span><span class="anki-lbl">heute</span></div>
-            <div class="anki-stat"><span class="anki-val streak" id="anki-streak">--</span><span class="anki-lbl">Tage</span></div>
-          </div>
+      <div class="card mini-hm-card bib-section">
+        <div class="card-label" style="margin-bottom:6px; font-size:11px;">
+          <span>Bib</span>
+          <span style="font-size:10px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Lernort</span>
         </div>
-        <div class="heatmap-grid" id="anki-heatmap"></div>
-      </div>
-
-      <div class="card cal-section">
-        <div class="card-label"><span>Charité Tagesverlauf</span><span id="cal-status">--</span></div>
-        <div class="timeline-wrap" id="calendar-list"><div class="empty">Lade Tagesverlauf...</div></div>
-        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
-          <div class="card-label" style="margin-bottom:6px;"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
-          <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
-        </div>
-      </div>
-
-      <div class="right-col">
-        <div class="card transit-section">
-          <div class="card-label"><span>Lio → Innenstadt</span><span>S25 / S26</span></div>
-          <div class="commute-box">
-            <div>
-              <div class="commute-label">Zuhause losgehen</div>
-              <div class="commute-sub" id="commute-sub">Suche 1. Pflichttermin...</div>
-            </div>
-            <div class="commute-time" id="commute-time">--:--</div>
-          </div>
-          <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
-        </div>
-
-        <div class="mini-heatmaps-row">
-          <div class="card mini-hm-card">
-            <div class="card-label" style="margin-bottom:6px; font-size:11px;">
-              <span>Gym</span>
-              <span style="display:flex; gap:5px; font-size:10px; text-transform:none; letter-spacing:0;">
-                <span style="color:#0a84ff;">●P</span>
-                <span style="color:#30d158;">●P</span>
-                <span style="color:#ff9f0a;">●L</span>
-              </span>
-            </div>
-            <div class="mini-hm-grid" id="gym-heatmap"></div>
-            <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
-              <span id="gym-today-badge">Ruhetag</span>
-              <span id="gym-total-badge">0×</span>
-            </div>
-          </div>
-
-          <div class="card mini-hm-card">
-            <div class="card-label" style="margin-bottom:6px; font-size:11px;">
-              <span>Bib</span>
-              <span style="font-size:10px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Lernort</span>
-            </div>
-            <div class="mini-hm-grid" id="bib-heatmap"></div>
-            <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
-              <span id="bib-today-badge">Zuhause</span>
-              <span id="bib-total-badge">0×</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-label" style="margin-bottom:6px;">
-            <span>Mensa HU Nord · Hauptgerichte</span>
-            <span id="mensa-day-badge">--</span>
-          </div>
-          <div id="mensa-list"><div class="empty">Lade Speiseplan...</div></div>
+        <div class="mini-hm-grid" id="bib-heatmap"></div>
+        <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
+          <span id="bib-today-badge">Zuhause</span>
+          <span id="bib-total-badge">0×</span>
         </div>
       </div>
     </div>
 
-    <!-- SEITE 2 -->
-    <div id="screen-2" class="dash-screen">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h2 style="margin:0; font-size:22px; font-weight:700;">Tracker · Gym & Bib</h2>
-        <span style="font-size:13px; color:#8e8e93;">Nach rechts swipen für Dashboard →</span>
+    <div class="card mensa-section">
+      <div class="card-label" style="margin-bottom:6px;">
+        <span>Mensa HU Nord · Hauptgerichte</span>
+        <span id="mensa-day-badge">--</span>
       </div>
-
-      <div class="p2-grid">
-        <div class="p2-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Workout Tracker</span>
-            <span id="p2-gym-status" style="font-size:13px; font-weight:600; color:#8e8e93;">Heute: Offen</span>
-          </div>
-          <button class="tracker-main-btn" onclick="toggleGymMenu()">
-            <span>🏋️ Gym</span>
-            <span id="gym-chevron" style="font-size:14px; color:#8e8e93;">Auswählen ▾</span>
-          </button>
-          <div class="gym-options" id="gym-options-box">
-            <button class="gym-opt-btn" id="btn-gym-push" style="background:#0a84ff;" onclick="logGym('push')">Push</button>
-            <button class="gym-opt-btn" id="btn-gym-pull" style="background:#30d158; color:#000;" onclick="logGym('pull')">Pull</button>
-            <button class="gym-opt-btn" id="btn-gym-legs" style="background:#ff9f0a; color:#000;" onclick="logGym('legs')">Legs</button>
-          </div>
-          <button class="del-btn" id="btn-gym-del" style="display:none;" onclick="deleteTodayGym()">Heutigen Gym-Eintrag löschen</button>
-        </div>
-
-        <div class="p2-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Bibliothek Tracker</span>
-            <span id="p2-bib-count" style="font-size:13px; font-weight:600; color:#64d2ff;">0 Tage gesamt</span>
-          </div>
-          <button class="tracker-main-btn" id="btn-bib-log" onclick="logBib()">
-            <span>📚 Heute in der Bib</span>
-            <span id="bib-check-badge" style="font-size:14px; color:#8e8e93;">Tippen</span>
-          </button>
-          <button class="del-btn" id="btn-bib-del" style="display:none;" onclick="deleteTodayBib()">Heutigen Bib-Eintrag löschen</button>
-        </div>
+      <div id="mensa-list"><div class="empty">Lade Speiseplan...</div></div>
+    </div>
+    <div class="card bib-section" style="display:flex; flex-direction:column; justify-content:space-between;">
+      <div class="card-label" style="margin-bottom:8px;">
+        <span>Bib · Lern-Heatmap</span>
+        <span style="font-size:11px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Bibliothek</span>
+      </div>
+      <div class="heatmap-grid" id="bib-heatmap" style="width:100%;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px; color:#8e8e93;">
+        <span id="bib-today-badge">Heute: Zuhause</span>
+        <span id="bib-total-badge">0 Tage</span>
       </div>
     </div>
   </div>
+<script>
+  let chosenDepartureTime = null;
+  let chosenLineName = null;
 
-  <script>
-    const API_BASE = "https://charite-dashboard-api.kt7258p788.workers.dev";
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('date-str').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long' });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+  let manualNightOverride = null;
 
-    // UHR & DATUM
-    function updateClock() {
-      const now = new Date();
-      document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('date-str').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  function applyNightMode() {
+    const h = new Date().getHours();
+    const autoNight = (h >= 0 && h < 6);
+    const isNight = (manualNightOverride !== null) ? manualNightOverride : autoNight;
+    document.body.classList.toggle('night-mode', isNight);
+  }
+
+  document.getElementById('clock').addEventListener('click', () => {
+    const currentlyNight = document.body.classList.contains('night-mode');
+    manualNightOverride = !currentlyNight;
+    applyNightMode();
+  });
+
+  setInterval(applyNightMode, 30000);
+  applyNightMode();
+
+
+  async function refreshWeather() {
+    try {
+      const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.43&longitude=13.32&current=temperature_2m,weather_code&timezone=Europe%2FBerlin');
+      const data = await res.json();
+      const codes = { 0:'Klar',1:'Heiter',2:'Wolkig',3:'Bedeckt',45:'Nebel',51:'Niesel',61:'Regen',63:'Regen',71:'Schnee',80:'Schauer',95:'Gewitter' };
+      document.getElementById('temp').textContent = `${Math.round(data.current.temperature_2m)}°C`;
+      document.getElementById('weather-desc').textContent = codes[data.current.weather_code] || 'Berlin';
+    } catch (e) {
+      document.getElementById('weather-desc').textContent = 'Offline';
     }
-    updateClock();
-    setInterval(updateClock, 1000);
+  }
 
-    function toggleNight() {
-      document.body.classList.toggle('night');
-    }
+  async function refreshTransit() {
+    const list = document.getElementById('departures');
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/sbahn?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const deps = await res.json();
+      list.innerHTML = '';
 
-    // WETTER BERLIN
-    async function refreshWeather() {
-      try {
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.405&current_weather=true');
-        const data = await res.json();
-        if (data.current_weather) {
-          document.getElementById('temp').textContent = Math.round(data.current_weather.temperature) + '°';
-        }
-      } catch (e) {}
-    }
-
-    // ANKI HEATMAP & STATS
-    function renderAnkiHeatmap(mapData) {
-      const grid = document.getElementById('anki-heatmap');
-      if (!grid) return;
-      const now = new Date();
-      const todayKey = now.toISOString().slice(0, 10);
-      const vals = Object.values(mapData || {}).filter(v => v > 0).sort((a, b) => a - b);
-      const q1 = vals[Math.floor(vals.length * 0.25)] || 10;
-      const q2 = vals[Math.floor(vals.length * 0.5)] || 30;
-      const q3 = vals[Math.floor(vals.length * 0.75)] || 60;
-
-      let cells = '';
-      for (let i = 119; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const k = d.toISOString().slice(0, 10);
-        const c = (mapData && mapData[k]) || 0;
-        let lvl = '';
-        if (c > 0) lvl = c >= q3 ? ' l4' : c >= q2 ? ' l3' : c >= q1 ? ' l2' : ' l1';
-        const isToday = (k === todayKey) ? ' today' : '';
-        cells += `<div class="hm-cell${lvl}${isToday}" title="${k}: ${c} Reviews"></div>`;
+      if (!deps.length) {
+        list.innerHTML = '<div class="empty">Aktuell keine S25/S26 Richtung Innenstadt.</div>';
+        return;
       }
-      grid.innerHTML = cells;
+
+      deps.forEach(d => {
+        const isChosen = chosenDepartureTime && d.time === chosenDepartureTime;
+        const timePrefix = d.time ? `${d.time} · ` : '';
+        const delayHtml = d.delayMin > 0
+          ? `<div class="delay-late">${timePrefix}+${d.delayMin} Min.</div>`
+          : (d.delayMin < 0 ? `<div class="delay-ok">${timePrefix}${d.delayMin} Min.</div>` : `<div class="delay-ok">${timePrefix}pünktlich</div>`);
+
+        list.innerHTML += `
+          <div class="dep-item${isChosen ? ' chosen' : ''}">
+            <div class="dep-left">
+              <span class="line-badge">${d.line}</span>
+              <span class="dep-dir">${d.direction}</span>
+              ${isChosen ? '<span class="chosen-tag">Dein Zug</span>' : ''}
+            </div>
+            <div class="dep-right">
+              <div class="dep-in">${d.inMin === 0 ? 'jetzt' : 'in ' + d.inMin + ' min'}</div>
+              ${delayHtml}
+            </div>
+          </div>`;
+      });
+    } catch (e) {
+      list.innerHTML = `<div class="empty">S-Bahn Fehler: ${e.message}</div>`;
+    }
+  }
+
+  function parseICalDate(rawLine) {
+    const val = rawLine.split(':').pop().trim();
+    const y = parseInt(val.slice(0, 4), 10);
+    const m = parseInt(val.slice(4, 6), 10) - 1;
+    const d = parseInt(val.slice(6, 8), 10);
+    if (val.length === 8) return { date: new Date(y, m, d, 0, 0), allDay: true };
+    const hh = parseInt(val.slice(9, 11), 10);
+    const mm = parseInt(val.slice(11, 13), 10);
+    const dt = val.endsWith('Z') ? new Date(Date.UTC(y, m, d, hh, mm)) : new Date(y, m, d, hh, mm);
+    return { date: dt, allDay: false };
+  }
+
+  function cleanLocationText(str) {
+    if (!str) return '';
+    return str
+      .replace(/\([^)]*ehem[^)]*\)/gi, '')
+      .replace(/[,\-–\/\|]\s*ehem.*$/gi, '')
+      .replace(/ehem(?:aliger|alige|aliges|\.)?\s*raum.*$/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function parseRoomAndAddress(rawLoc) {
+    const cleaned = cleanLocationText(rawLoc);
+    if (!cleaned) return null;
+    let room = cleaned;
+    let address = '';
+
+    const parenMatch = room.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+    if (parenMatch) {
+      room = parenMatch[1].trim();
+      address = parenMatch[2].trim();
+    } else if (room.includes(',')) {
+      const parts = room.split(',');
+      room = parts[0].trim();
+      address = parts.slice(1).join(', ').trim();
+    } else if (room.includes(' - ')) {
+      const parts = room.split(' - ');
+      room = parts[0].trim();
+      address = parts.slice(1).join(' - ').trim();
     }
 
-    async function refreshAnki() {
-      try {
-        const res = await fetch(API_BASE + '/anki?t=' + Date.now());
-        const data = await res.json();
-        const dueEl = document.getElementById('anki-due');
-        dueEl.textContent = data.due ?? '--';
-        dueEl.className = data.due === 0 ? 'anki-val done' : 'anki-val';
-        document.getElementById('anki-rev').textContent = data.reviewedToday ?? '--';
-        document.getElementById('anki-streak').textContent = data.streak ?? '--';
-        renderAnkiHeatmap(data.heatmap || {});
-      } catch (e) {
-        renderAnkiHeatmap({});
+    if (!address) {
+      const upper = room.toUpperCase();
+      if (upper.includes('CCM') || upper.includes('CHARITÉPLATZ') || upper.includes('VIRCHOWWEG') || upper.includes('HUFELANDWEG') || upper.includes('LUISENSTR')) {
+        address = 'Campus Charité Mitte (10117 Berlin)';
+      } else if (upper.includes('CVK') || upper.includes('AUGUSTENBURGER')) {
+        address = 'Campus Virchow-Klinikum (13353 Berlin)';
+      } else if (upper.includes('CBF') || upper.includes('HINDENBURGDAMM')) {
+        address = 'Campus Benjamin Franklin (12203 Berlin)';
+      } else if (upper.includes('BUCH')) {
+        address = 'Campus Berlin-Buch (13125 Berlin)';
+      } else {
+        address = 'Charité Berlin';
       }
     }
+    return { room, address };
+  }
 
-    // KALENDER & RÄUME
-    async function refreshCalendar() {
-      try {
-        const res = await fetch(API_BASE + '/cal?t=' + Date.now());
-        const data = await res.json();
-        const listEl = document.getElementById('calendar-list');
-        const statusEl = document.getElementById('cal-status');
-        const events = data.events || data.today || [];
-        if (statusEl) statusEl.textContent = events.length ? events.length + ' Termine' : 'Frei';
-        if (!events.length) {
-          listEl.innerHTML = '<div class="empty">Heute keine Termine</div>';
-        } else {
-          listEl.innerHTML = events.map(ev => `
-            <div class="cal-row">
-              <span class="cal-time">${ev.time || ev.start || ''}</span>
-              <span class="cal-title">${ev.title || ev.summary || ''}</span>
-              <span class="cal-room">${ev.location || ev.room || ''}</span>
-            </div>
-          `).join('');
-        }
-        const roomsEl = document.getElementById('rooms-list');
-        const nextDayEl = document.getElementById('next-uni-day');
-        const rooms = data.rooms || [];
-        if (nextDayEl && data.nextDayLabel) nextDayEl.textContent = data.nextDayLabel;
-        if (rooms.length) {
-          roomsEl.innerHTML = rooms.map(r => `<div class="dep-row"><span>${r.title || r.name || ''}</span><span style="color:var(--cyan);font-size:12px;">${r.room || r.location || ''}</span></div>`).join('');
-        } else {
-          roomsEl.innerHTML = '<div class="empty">Keine anstehenden Raum-Infos</div>';
-        }
-      } catch (e) {}
-    }
+  async function refreshCalendar() {
+    const container = document.getElementById('calendar-list');
+    const calStatusEl = document.getElementById('cal-status');
+    const roomsList = document.getElementById('rooms-list');
+    const nextUniDayEl = document.getElementById('next-uni-day');
+    const commuteTimeEl = document.getElementById('commute-time');
+    const commuteSubEl = document.getElementById('commute-sub');
 
-    // S-BAHN & ABFAHRTSZEIT
-    async function refreshTransit() {
-      try {
-        const res = await fetch(API_BASE + '/sbahn?t=' + Date.now());
-        const data = await res.json();
-        const depEl = document.getElementById('departures');
-        const deps = data.departures || data || [];
-        if (Array.isArray(deps) && deps.length) {
-          depEl.innerHTML = deps.slice(0, 4).map(d => `
-            <div class="dep-row">
-              <span><span class="line-badge">${d.line || 'S'}</span>${d.direction || d.dest || ''}</span>
-              <span style="font-weight:700;font-variant-numeric:tabular-nums;">${d.when || d.time || ''}</span>
-            </div>
-          `).join('');
-        }
-      } catch (e) {}
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/cal?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const blocks = text.split('BEGIN:VEVENT').slice(1);
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+      const afterTomorrowStart = new Date(todayStart.getTime() + 2 * 86400000);
+      const endWindow = new Date(todayStart.getTime() + 14 * 86400000);
+      const events = [];
 
-      try {
-        const cRes = await fetch(API_BASE + '/commute?t=' + Date.now());
+      blocks.forEach(b => {
+        const lines = b.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+        let summary = '', startObj = null, endObj = null, location = '';
+        lines.forEach(l => {
+          if (l.startsWith('SUMMARY')) summary = l.split(':').slice(1).join(':').replace(/\\,/g, ',').replace(/\\;/g, ';');
+          if (l.startsWith('LOCATION')) location = cleanLocationText(l.split(':').slice(1).join(':').replace(/\\,/g, ',').replace(/\\;/g, ';'));
+          if (l.startsWith('DTSTART')) startObj = parseICalDate(l);
+          if (l.startsWith('DTEND')) endObj = parseICalDate(l);
+        });
+        if (!startObj || startObj.allDay) return;
+        const dtstart = startObj.date;
+        const dtend = endObj ? endObj.date : new Date(dtstart.getTime() + 45 * 60000);
+        if (dtend >= now && dtstart <= endWindow) {
+          events.push({ summary, dtstart, dtend, location });
+        }
+      });
+
+      events.sort((a, b) => a.dtstart - b.dtstart);
+      if (!events.length) {
+        calStatusEl.textContent = '--';
+        container.innerHTML = '<div class="empty">Keine anstehenden Uni-Termine gefunden.</div>';
+        nextUniDayEl.textContent = '--';
+        roomsList.innerHTML = '<div class="empty">Keine Räume.</div>';
+        commuteTimeEl.textContent = '--:--';
+        commuteSubEl.textContent = 'Keine Termine';
+        return;
+      }
+
+      const getDayLabel = (dt) => {
+        const evDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const datePart = dt.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        if (evDay.getTime() === todayStart.getTime()) return `Heute · ${datePart}`;
+        if (evDay.getTime() === tomorrowStart.getTime()) return `Morgen · ${datePart}`;
+        if (evDay.getTime() === afterTomorrowStart.getTime()) return `Übermorgen · ${datePart}`;
+        return datePart;
+      };
+
+      const targetDateStr = events[0].dtstart.toDateString();
+      const dayLabel = getDayLabel(events[0].dtstart);
+      calStatusEl.textContent = dayLabel;
+      nextUniDayEl.textContent = dayLabel.split(' · ')[0];
+
+      const dayEvents = events.filter(ev => ev.dtstart.toDateString() === targetDateStr);
+
+      const isLecture = (title) => {
+        const t = (title || '').trim();
+        return /^vl\b/i.test(t) || /\bvl\s*[:\-–]/i.test(t) || /vorlesung/i.test(t);
+      };
+
+      const minStartMin = Math.min(...dayEvents.map(e => e.dtstart.getHours() * 60 + e.dtstart.getMinutes()));
+      const maxEndMin = Math.max(...dayEvents.map(e => e.dtend.getHours() * 60 + e.dtend.getMinutes()));
+      const startHour = Math.max(0, Math.floor((minStartMin - 30) / 60));
+      const endHour = Math.min(24, Math.ceil((maxEndMin + 30) / 60));
+      const totalHours = Math.max(2, endHour - startHour);
+
+      const availHeight = Math.max(260, container.clientHeight - 10);
+      const pxPerHour = Math.max(46, Math.floor(availHeight / totalHours));
+      const canvasHeight = totalHours * pxPerHour;
+
+      let htmlOut = `<div class="timeline-canvas" style="height:${canvasHeight}px;">`;
+
+      for (let h = startHour; h <= endHour; h++) {
+        const topPx = (h - startHour) * pxPerHour;
+        const hStr = String(h).padStart(2, '0') + ':00';
+        htmlOut += `<div class="hour-row" style="top:${topPx}px;"><span class="hour-label">${hStr}</span></div>`;
+      }
+
+      if (targetDateStr === now.toDateString()) {
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        if (nowMin >= startHour * 60 && nowMin <= endHour * 60) {
+          const nowTop = ((nowMin - startHour * 60) / 60) * pxPerHour;
+          htmlOut += `<div class="now-line" style="top:${nowTop}px;"></div>`;
+        }
+      }
+
+      dayEvents.forEach(ev => {
+        const sMin = ev.dtstart.getHours() * 60 + ev.dtstart.getMinutes();
+        const eMin = ev.dtend.getHours() * 60 + ev.dtend.getMinutes();
+        const topPx = ((sMin - startHour * 60) / 60) * pxPerHour + 1;
+        const heightPx = Math.max(30, ((eMin - sMin) / 60) * pxPerHour - 3);
+        const startStr = ev.dtstart.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const endStr = ev.dtend.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const dutyCls = isLecture(ev.summary) ? '' : ' duty';
+
+        htmlOut += `
+          <div class="tl-event${dutyCls}" style="top:${topPx}px; height:${heightPx}px;">
+            <div class="tl-event-head">${startStr} – ${endStr} Uhr</div>
+            <div class="tl-event-title">${ev.summary}</div>
+            ${heightPx >= 52 && ev.location ? `<div class="tl-event-loc">${ev.location}</div>` : ''}
+          </div>`;
+      });
+
+      htmlOut += '</div>';
+      container.innerHTML = htmlOut;
+
+      const roomCounts = new Map();
+      dayEvents.forEach(ev => {
+        if (!ev.location) return;
+        const parsed = parseRoomAndAddress(ev.location);
+        if (!parsed) return;
+        const key = `${parsed.room}|||${parsed.address}`;
+        roomCounts.set(key, (roomCounts.get(key) || 0) + 1);
+      });
+
+      if (!roomCounts.size) {
+        roomsList.innerHTML = '<div class="empty">Keine Raumangaben für diesen Tag.</div>';
+      } else {
+        roomsList.innerHTML = '';
+        roomCounts.forEach((count, key) => {
+          const [room, address] = key.split('|||');
+          roomsList.innerHTML += `
+            <div class="room-item">
+              <div class="room-info">
+                <div class="room-name">${room}</div>
+                <div class="room-addr">${address}</div>
+              </div>
+              <div class="room-count">${count}×</div>
+            </div>`;
+        });
+      }
+
+      const mandatoryEvents = dayEvents.filter(ev => !isLecture(ev.summary));
+
+      if (!mandatoryEvents.length) {
+        commuteTimeEl.textContent = 'Frei';
+        commuteSubEl.textContent = 'Nur Vorlesung (keine Pflicht)';
+      } else {
+        const firstDuty = mandatoryEvents[0];
+        const dutyStartStr = firstDuty.dtstart.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        commuteSubEl.textContent = `Prüfe S-Bahn für ${dutyStartStr} Uhr...`;
+        const cRes = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/commute?start=' + encodeURIComponent(firstDuty.dtstart.toISOString()));
+        if (!cRes.ok) throw new Error('Commute HTTP ' + cRes.status);
         const cData = await cRes.json();
-        if (cData.leaveTime || cData.time) {
-          document.getElementById('commute-time').textContent = cData.leaveTime || cData.time;
-          document.getElementById('commute-sub').textContent = cData.sub || cData.reason || 'Rechtzeitig zum 1. Termin';
-        }
-      } catch (e) {}
-    }
+        chosenDepartureTime = cData.sbahnDep;
+        chosenLineName = cData.line;
+        commuteTimeEl.textContent = cData.leaveHome + ' Uhr';
+        const estTag = cData.estimated ? 'ca. ' : '';
+        commuteSubEl.textContent = `${estTag}${cData.line} · Lio ${cData.sbahnDep} → Friedr. ${cData.sbahnArr}`;
+        refreshTransit();
+      }
 
-    // MENSA HU NORD
-    async function refreshMensa() {
-      try {
-        const res = await fetch(API_BASE + '/mensa?t=' + Date.now());
-        const data = await res.json();
-        const listEl = document.getElementById('mensa-list');
-        const dayEl = document.getElementById('mensa-day-badge');
-        if (dayEl && data.label) dayEl.textContent = data.label;
-        const meals = data.meals || [];
-        if (!meals.length) {
-          listEl.innerHTML = '<div class="empty">Kein Speiseplan verfügbar</div>';
-          return;
-        }
-        listEl.innerHTML = meals.map(m =>
-          `<div class="mensa-item"><span class="mensa-name">${m.name}</span><span class="mensa-price">${m.price || ''}</span></div>`
-        ).join('');
-      } catch (e) {}
+    } catch (e) {
+      container.innerHTML = `<div class="empty">Fehler: ${e.message}</div>`;
+      commuteSubEl.textContent = e.message;
     }
+  }
 
-    // SWIPE LOGIK (Links wischen = Seite 2, Rechts wischen = Seite 1)
+  function renderHeatmap(mapData) {
+    const grid = document.getElementById('anki-heatmap');
+    if (!grid) return;
+    const now = new Date();
+    const todayKey = now.toISOString().slice(0, 10);
+
+    // Dynamische Schwellenwerte aus deinen bisherigen Lerntagen berechnen
+    const vals = Object.values(mapData || {}).filter(v => v > 0).sort((a, b) => a - b);
+    const q1 = vals.length ? vals[Math.floor(vals.length * 0.25)] : 20;
+    const q2 = vals.length ? vals[Math.floor(vals.length * 0.50)] : 60;
+    const q3 = vals.length ? vals[Math.floor(vals.length * 0.75)] : 120;
+
+    // 20 Wochen (140 Tage) passend auf Montag bis Sonntag ausrichten
+    const dayOfWeekMon0 = (now.getDay() + 6) % 7; // Mo=0 .. So=6
+    const totalDays = 19 * 7 + dayOfWeekMon0 + 1;
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (totalDays - 1));
+
+    let cellsHtml = '';
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${day}`;
+      const count = (mapData && mapData[key]) || 0;
+
+      let lvl = '';
+      if (count > 0) {
+        if (count <= q1) lvl = ' hm-l1';
+        else if (count <= q2) lvl = ' hm-l2';
+        else if (count <= q3) lvl = ' hm-l3';
+        else lvl = ' hm-l4';
+      }
+      const isToday = (key === todayKey) ? ' hm-today' : '';
+      cellsHtml += `<div class="hm-cell${lvl}${isToday}" title="${key}: ${count} Reviews"></div>`;
+    }
+    grid.innerHTML = cellsHtml;
+  }
+
+  async function refreshAnki() {
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/anki?t=' + Date.now());
+      const data = await res.json();
+      if (data.error) {
+        document.getElementById('anki-due').textContent = 'Err';
+        return;
+      }
+      const dueEl = document.getElementById('anki-due');
+      dueEl.textContent = data.due;
+      dueEl.className = data.due === 0 ? 'anki-val done' : 'anki-val';
+      document.getElementById('anki-rev').textContent = data.reviewedToday;
+      document.getElementById('anki-streak').textContent = data.streak;
+      renderHeatmap(data.heatmap || {});
+    } catch (e) {}
+  }
+
+  refreshAnki();
+  setInterval(refreshAnki, 60000);
+
+  refreshWeather();
+  refreshTransit();
+  refreshCalendar();
+  setInterval(refreshWeather, 600000);
+  setInterval(refreshTransit, 30000);
+  setInterval(refreshCalendar, 300000);
+</script>
+
+  </div>
+  <div id="screen-2" class="dash-screen">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:22px; font-weight:700;">Tracker · Gym & Bib</h2>
+      <span style="font-size:13px; color:#8e8e93;">Nach rechts swipen für Dashboard →</span>
+    </div>
+
+    <div class="p2-grid">
+      <!-- GYM TRACKER -->
+      <div class="p2-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Workout Tracker</span>
+          <span id="p2-gym-status" style="font-size:13px; font-weight:600; color:#8e8e93;">Heute: Offen</span>
+        </div>
+
+        <button class="tracker-main-btn" onclick="toggleGymMenu()">
+          <span>🏋️ Gym</span>
+          <span id="gym-chevron" style="font-size:14px; color:#8e8e93;">Auswählen ▾</span>
+        </button>
+
+        <div class="gym-options" id="gym-options-box">
+          <button class="gym-opt-btn" id="btn-gym-push" style="background:#0a84ff;" onclick="logGym('push')">Push</button>
+          <button class="gym-opt-btn" id="btn-gym-pull" style="background:#30d158; color:#000;" onclick="logGym('pull')">Pull</button>
+          <button class="gym-opt-btn" id="btn-gym-legs" style="background:#ff9f0a; color:#000;" onclick="logGym('legs')">Legs</button>
+        </div>
+
+        <button class="del-btn" id="btn-gym-del" style="display:none;" onclick="deleteTodayGym()">Heutigen Gym-Eintrag löschen</button>
+      </div>
+
+      <!-- BIB TRACKER -->
+      <div class="p2-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Bibliothek Tracker</span>
+          <span id="p2-bib-count" style="font-size:13px; font-weight:600; color:#64d2ff;">0 Tage gesamt</span>
+        </div>
+
+        <button class="tracker-main-btn" id="btn-bib-log" onclick="logBib()">
+          <span>📚 Heute in der Bib</span>
+          <span id="bib-check-badge" style="font-size:14px; color:#8e8e93;">Tippen</span>
+        </button>
+
+        <button class="del-btn" id="btn-bib-del" style="display:none;" onclick="deleteTodayBib()">Heutigen Bib-Eintrag löschen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // --- SWIPE LOGIK (ohne Punkte) ---
     let activeScreen = 0;
     let sx = 0, sy = 0;
 
-    function switchScreen(idx) {
+    window.switchScreen = function(idx) {
       activeScreen = Math.max(0, Math.min(1, idx));
       document.getElementById('pages-track').style.transform = 'translateX(-' + (activeScreen * 100) + 'vw)';
-    }
+    };
 
-    window.addEventListener('touchstart', e => {
+    window.addEventListener('touchstart', function(e) {
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
     }, { passive: true });
 
-    window.addEventListener('touchend', e => {
+    window.addEventListener('touchend', function(e) {
       const dx = e.changedTouches[0].clientX - sx;
       const dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        if (dx < 0 && activeScreen === 0) switchScreen(1);
-        if (dx > 0 && activeScreen === 1) switchScreen(0);
+        if (dx < 0 && activeScreen === 0) window.switchScreen(1);
+        if (dx > 0 && activeScreen === 1) window.switchScreen(0);
       }
     }, { passive: true });
 
-    // GYM & BIB TRACKER (Cloudflare KV + localStorage)
+    // --- GYM & BIB TRACKER MIT CLOUDFLARE KV ---
     let trackerState = { gym: {}, bib: {} };
 
     function getLocalTodayKey() {
       const d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
     }
 
-    function toggleGymMenu() {
+    window.toggleGymMenu = function() {
       const box = document.getElementById('gym-options-box');
       const open = box.classList.toggle('open');
       document.getElementById('gym-chevron').textContent = open ? 'Schließen ▴' : 'Auswählen ▾';
-    }
+    };
 
-    function renderMiniHeatmaps() {
+    function renderGymHeatmap() {
+      const grid = document.getElementById('gym-heatmap');
+      if (!grid) return;
       const now = new Date();
       const todayKey = getLocalTodayKey();
+      const gymMap = trackerState.gym || {};
 
-      // Gym 60 Tage
-      const gymGrid = document.getElementById('gym-heatmap');
-      let gymCells = '';
-      for (let i = 59; i >= 0; i--) {
+      // Gleiche Anzahl Kästchen wie Anki-Heatmap übernehmen (Fallback 120)
+      const ankiCells = 60;
+      let cellsHtml = '';
+      for (let i = ankiCells - 1; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(now.getDate() - i);
         const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const t = (trackerState.gym && trackerState.gym[k]) || '';
-        gymCells += `<div class="hm-cell${t ? ' gym-' + t : ''}${k === todayKey ? ' today' : ''}"></div>`;
+        const type = gymMap[k] || '';
+        const cls = type ? ' gym-' + type : '';
+        const isToday = (k === todayKey) ? ' today' : '';
+        const label = type ? type.toUpperCase() : 'Pause';
+        cellsHtml += '<div class="hm-cell' + cls + isToday + '" title="' + k + ': ' + label + '"></div>';
       }
-      gymGrid.innerHTML = gymCells;
-
-      // Bib 60 Tage
-      const bibGrid = document.getElementById('bib-heatmap');
-      let bibCells = '';
-      for (let i = 59; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const active = !!(trackerState.bib && trackerState.bib[k]);
-        bibCells += `<div class="hm-cell${active ? ' bib-active' : ''}${k === todayKey ? ' today' : ''}"></div>`;
-      }
-      bibGrid.innerHTML = bibCells;
+      grid.innerHTML = cellsHtml;
     }
 
     function updateTrackerUI() {
@@ -661,65 +1007,99 @@
       const gymMap = trackerState.gym || {};
       const bibMap = trackerState.bib || {};
 
+      // Gym UI aktualisieren
       const todayGym = gymMap[today];
       const labels = { push: 'Push', pull: 'Pull', legs: 'Legs' };
       const colors = { push: '#0a84ff', pull: '#30d158', legs: '#ff9f0a' };
 
       ['push', 'pull', 'legs'].forEach(t => {
-        document.getElementById('btn-gym-' + t).classList.toggle('selected', todayGym === t);
+        const btn = document.getElementById('btn-gym-' + t);
+        if (btn) btn.classList.toggle('selected', todayGym === t);
       });
 
-      const p2Gym = document.getElementById('p2-gym-status');
-      const p1Gym = document.getElementById('gym-today-badge');
-      const delGym = document.getElementById('btn-gym-del');
+      const p2GymStatus = document.getElementById('p2-gym-status');
+      const p1GymBadge = document.getElementById('gym-today-badge');
+      const p1GymTotal = document.getElementById('gym-total-badge');
+      const delGymBtn = document.getElementById('btn-gym-del');
 
       if (todayGym) {
-        p2Gym.textContent = 'Heute: ' + labels[todayGym];
-        p2Gym.style.color = colors[todayGym];
-        p1Gym.textContent = labels[todayGym];
-        p1Gym.style.color = colors[todayGym];
-        delGym.style.display = 'block';
+        p2GymStatus.textContent = 'Heute: ' + labels[todayGym];
+        p2GymStatus.style.color = colors[todayGym];
+        p1GymBadge.textContent = 'Heute: ' + labels[todayGym];
+        p1GymBadge.style.color = colors[todayGym];
+        delGymBtn.style.display = 'block';
       } else {
-        p2Gym.textContent = 'Heute: Offen';
-        p2Gym.style.color = '#8e8e93';
-        p1Gym.textContent = 'Ruhetag';
-        p1Gym.style.color = '#8e8e93';
-        delGym.style.display = 'none';
+        p2GymStatus.textContent = 'Heute: Offen';
+        p2GymStatus.style.color = '#8e8e93';
+        p1GymBadge.textContent = 'Heute: Ruhetag';
+        p1GymBadge.style.color = '#8e8e93';
+        delGymBtn.style.display = 'none';
       }
-      document.getElementById('gym-total-badge').textContent = Object.keys(gymMap).length + '×';
+      p1GymTotal.textContent = Object.keys(gymMap).length + '×';
 
+      // Bib UI aktualisieren
       const todayBib = !!bibMap[today];
       const bibBtn = document.getElementById('btn-bib-log');
       const bibBadge = document.getElementById('bib-check-badge');
-      const delBib = document.getElementById('btn-bib-del');
+      const delBibBtn = document.getElementById('btn-bib-del');
+      const bibCount = document.getElementById('p2-bib-count');
 
-      document.getElementById('p2-bib-count').textContent = Object.keys(bibMap).length + ' Tage gesamt';
-      document.getElementById('bib-total-badge').textContent = Object.keys(bibMap).length + '×';
-      document.getElementById('bib-today-badge').textContent = todayBib ? 'Bib' : 'Zuhause';
-      document.getElementById('bib-today-badge').style.color = todayBib ? '#64d2ff' : '#8e8e93';
-
+      bibCount.textContent = Object.keys(bibMap).length + ' Tage gesamt';
       if (todayBib) {
         bibBtn.style.borderColor = '#30d158';
         bibBtn.style.background = 'rgba(48, 209, 88, 0.15)';
         bibBadge.textContent = '✓ Eingetragen';
         bibBadge.style.color = '#30d158';
-        delBib.style.display = 'block';
+        delBibBtn.style.display = 'block';
       } else {
         bibBtn.style.borderColor = '#2c2c32';
-        bibBtn.style.background = '#18181b';
+        bibBtn.style.background = '#1a1a1e';
         bibBadge.textContent = 'Tippen';
         bibBadge.style.color = '#8e8e93';
-        delBib.style.display = 'none';
+        delBibBtn.style.display = 'none';
       }
 
-      renderMiniHeatmaps();
+      const p1BibBadge = document.getElementById('bib-today-badge');
+      const p1BibTotal = document.getElementById('bib-total-badge');
+      if (p1BibBadge) {
+        p1BibBadge.textContent = todayBib ? 'Heute: Bib' : 'Heute: Zuhause';
+        p1BibBadge.style.color = todayBib ? '#64d2ff' : '#8e8e93';
+      }
+      if (p1BibTotal) {
+        p1BibTotal.textContent = Object.keys(bibMap).length + '×';
+      }
+
+      renderGymHeatmap();
+      renderBibHeatmap();
+    }
+
+    function renderBibHeatmap() {
+      const grid = document.getElementById('bib-heatmap');
+      if (!grid) return;
+      const now = new Date();
+      const todayKey = getLocalTodayKey();
+      const bibMap = trackerState.bib || {};
+
+      const ankiCells = 60;
+      let cellsHtml = '';
+      for (let i = ankiCells - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const active = !!bibMap[k];
+        const cls = active ? ' bib-active' : '';
+        const isToday = (k === todayKey) ? ' today' : '';
+        const label = active ? 'Bibliothek' : 'Keine Bib';
+        cellsHtml += '<div class="hm-cell' + cls + isToday + '" title="' + k + ': ' + label + '"></div>';
+      }
+      grid.innerHTML = cellsHtml;
     }
 
     async function saveTrackerData() {
       localStorage.setItem('charite_tracker_cache', JSON.stringify(trackerState));
       updateTrackerUI();
       try {
-        await fetch(API_BASE + '/tracker', {
+        await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/tracker', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(trackerState)
@@ -731,10 +1111,10 @@
       const cached = localStorage.getItem('charite_tracker_cache');
       if (cached) {
         try { trackerState = JSON.parse(cached); } catch (e) {}
+        updateTrackerUI();
       }
-      updateTrackerUI();
       try {
-        const res = await fetch(API_BASE + '/tracker?t=' + Date.now());
+        const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/tracker?t=' + Date.now());
         if (res.ok) {
           const data = await res.json();
           if (data && typeof data === 'object') {
@@ -746,37 +1126,59 @@
       } catch (e) {}
     }
 
-    function logGym(type) {
-      trackerState.gym[getLocalTodayKey()] = type;
+    window.logGym = function(type) {
+      const today = getLocalTodayKey();
+      trackerState.gym[today] = type;
       saveTrackerData();
-    }
-    function deleteTodayGym() {
-      delete trackerState.gym[getLocalTodayKey()];
-      saveTrackerData();
-    }
-    function logBib() {
-      trackerState.bib[getLocalTodayKey()] = true;
-      saveTrackerData();
-    }
-    function deleteTodayBib() {
-      delete trackerState.bib[getLocalTodayKey()];
-      saveTrackerData();
-    }
+    };
 
-    // START
-    refreshWeather();
-    refreshAnki();
-    refreshCalendar();
-    refreshTransit();
+    window.deleteTodayGym = function() {
+      const today = getLocalTodayKey();
+      delete trackerState.gym[today];
+      saveTrackerData();
+    };
+
+    window.logBib = function() {
+      const today = getLocalTodayKey();
+      trackerState.bib[today] = true;
+      saveTrackerData();
+    };
+
+    window.deleteTodayBib = function() {
+      const today = getLocalTodayKey();
+      delete trackerState.bib[today];
+      saveTrackerData();
+    };
+
+    // Initiales Laden & nach Anki-Render nochmals synchronisieren
+    
+    async function refreshMensa() {
+      const listEl = document.getElementById('mensa-list');
+      const dayEl = document.getElementById('mensa-day-badge');
+      if (!listEl) return;
+      try {
+        const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/mensa?t=' + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        if (dayEl && data.label) dayEl.textContent = data.label;
+        const meals = data.meals || [];
+        if (!meals.length) {
+          listEl.innerHTML = '<div class="empty">Kein Speiseplan verfügbar</div>';
+          return;
+        }
+        listEl.innerHTML = meals.map(m =>
+          '<div class="mensa-item"><span class="mensa-name">' + m.name + '</span><span class="mensa-price">' + (m.price || '') + '</span></div>'
+        ).join('');
+      } catch (e) {}
+    }
     refreshMensa();
-    loadTrackerData();
-
-    setInterval(refreshWeather, 600000);
-    setInterval(refreshAnki, 60000);
-    setInterval(refreshCalendar, 300000);
-    setInterval(refreshTransit, 30000);
     setInterval(refreshMensa, 1800000);
+
+    loadTrackerData();
+    setTimeout(() => { renderGymHeatmap(); renderBibHeatmap(); }, 1500);
     setInterval(loadTrackerData, 60000);
-  </script>
+  })();
+</script>
+
 </body>
 </html>
