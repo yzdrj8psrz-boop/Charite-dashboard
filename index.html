@@ -570,6 +570,379 @@
 </div>
 
 <script>
+  let chosenDepartureTime = null;
+  let chosenLineName = null;
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('date-str').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long' });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+  let manualNightOverride = null;
+
+  function applyNightMode() {
+    const h = new Date().getHours();
+    const autoNight = (h >= 0 && h < 6);
+    const isNight = (manualNightOverride !== null) ? manualNightOverride : autoNight;
+    document.body.classList.toggle('night-mode', isNight);
+  }
+
+  document.getElementById('clock').addEventListener('click', () => {
+    const currentlyNight = document.body.classList.contains('night-mode');
+    manualNightOverride = !currentlyNight;
+    applyNightMode();
+  });
+
+  setInterval(applyNightMode, 30000);
+  applyNightMode();
+
+
+  async function refreshWeather() {
+    try {
+      const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.43&longitude=13.32&current=temperature_2m,weather_code&timezone=Europe%2FBerlin');
+      const data = await res.json();
+      const codes = { 0:'Klar',1:'Heiter',2:'Wolkig',3:'Bedeckt',45:'Nebel',51:'Niesel',61:'Regen',63:'Regen',71:'Schnee',80:'Schauer',95:'Gewitter' };
+      document.getElementById('temp').textContent = `${Math.round(data.current.temperature_2m)}°C`;
+      document.getElementById('weather-desc').textContent = codes[data.current.weather_code] || 'Berlin';
+    } catch (e) {
+      document.getElementById('weather-desc').textContent = 'Offline';
+    }
+  }
+
+  async function refreshTransit() {
+    const list = document.getElementById('departures');
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/sbahn?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const deps = await res.json();
+      list.innerHTML = '';
+
+      if (!deps.length) {
+        list.innerHTML = '<div class="empty">Aktuell keine S25/S26 Richtung Innenstadt.</div>';
+        return;
+      }
+
+      deps.forEach(d => {
+        const isChosen = chosenDepartureTime && d.time === chosenDepartureTime;
+        const timePrefix = d.time ? `${d.time} · ` : '';
+        const delayHtml = d.delayMin > 0
+          ? `<div class="delay-late">${timePrefix}+${d.delayMin} Min.</div>`
+          : (d.delayMin < 0 ? `<div class="delay-ok">${timePrefix}${d.delayMin} Min.</div>` : `<div class="delay-ok">${timePrefix}pünktlich</div>`);
+
+        list.innerHTML += `
+          <div class="dep-item${isChosen ? ' chosen' : ''}">
+            <div class="dep-left">
+              <span class="line-badge">${d.line}</span>
+              <span class="dep-dir">${d.direction}</span>
+              ${isChosen ? '<span class="chosen-tag">Dein Zug</span>' : ''}
+            </div>
+            <div class="dep-right">
+              <div class="dep-in">${d.inMin === 0 ? 'jetzt' : 'in ' + d.inMin + ' min'}</div>
+              ${delayHtml}
+            </div>
+          </div>`;
+      });
+    } catch (e) {
+      list.innerHTML = `<div class="empty">S-Bahn Fehler: ${e.message}</div>`;
+    }
+  }
+
+  function parseICalDate(rawLine) {
+    const val = rawLine.split(':').pop().trim();
+    const y = parseInt(val.slice(0, 4), 10);
+    const m = parseInt(val.slice(4, 6), 10) - 1;
+    const d = parseInt(val.slice(6, 8), 10);
+    if (val.length === 8) return { date: new Date(y, m, d, 0, 0), allDay: true };
+    const hh = parseInt(val.slice(9, 11), 10);
+    const mm = parseInt(val.slice(11, 13), 10);
+    const dt = val.endsWith('Z') ? new Date(Date.UTC(y, m, d, hh, mm)) : new Date(y, m, d, hh, mm);
+    return { date: dt, allDay: false };
+  }
+
+  function cleanLocationText(str) {
+    if (!str) return '';
+    return str
+      .replace(/\([^)]*ehem[^)]*\)/gi, '')
+      .replace(/[,\-–\/\|]\s*ehem.*$/gi, '')
+      .replace(/ehem(?:aliger|alige|aliges|\.)?\s*raum.*$/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function parseRoomAndAddress(rawLoc) {
+    const cleaned = cleanLocationText(rawLoc);
+    if (!cleaned) return null;
+    let room = cleaned;
+    let address = '';
+
+    const parenMatch = room.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+    if (parenMatch) {
+      room = parenMatch[1].trim();
+      address = parenMatch[2].trim();
+    } else if (room.includes(',')) {
+      const parts = room.split(',');
+      room = parts[0].trim();
+      address = parts.slice(1).join(', ').trim();
+    } else if (room.includes(' - ')) {
+      const parts = room.split(' - ');
+      room = parts[0].trim();
+      address = parts.slice(1).join(' - ').trim();
+    }
+
+    if (!address) {
+      const upper = room.toUpperCase();
+      if (upper.includes('CCM') || upper.includes('CHARITÉPLATZ') || upper.includes('VIRCHOWWEG') || upper.includes('HUFELANDWEG') || upper.includes('LUISENSTR')) {
+        address = 'Campus Charité Mitte (10117 Berlin)';
+      } else if (upper.includes('CVK') || upper.includes('AUGUSTENBURGER')) {
+        address = 'Campus Virchow-Klinikum (13353 Berlin)';
+      } else if (upper.includes('CBF') || upper.includes('HINDENBURGDAMM')) {
+        address = 'Campus Benjamin Franklin (12203 Berlin)';
+      } else if (upper.includes('BUCH')) {
+        address = 'Campus Berlin-Buch (13125 Berlin)';
+      } else {
+        address = 'Charité Berlin';
+      }
+    }
+    return { room, address };
+  }
+
+  async function refreshCalendar() {
+    const container = document.getElementById('calendar-list');
+    const calStatusEl = document.getElementById('cal-status');
+    const roomsList = document.getElementById('rooms-list');
+    const nextUniDayEl = document.getElementById('next-uni-day');
+    const commuteTimeEl = document.getElementById('commute-time');
+    const commuteSubEl = document.getElementById('commute-sub');
+
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/cal?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const blocks = text.split('BEGIN:VEVENT').slice(1);
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+      const afterTomorrowStart = new Date(todayStart.getTime() + 2 * 86400000);
+      const endWindow = new Date(todayStart.getTime() + 14 * 86400000);
+      const events = [];
+
+      blocks.forEach(b => {
+        const lines = b.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+        let summary = '', startObj = null, endObj = null, location = '';
+        lines.forEach(l => {
+          if (l.startsWith('SUMMARY')) summary = l.split(':').slice(1).join(':').replace(/\\,/g, ',').replace(/\\;/g, ';');
+          if (l.startsWith('LOCATION')) location = cleanLocationText(l.split(':').slice(1).join(':').replace(/\\,/g, ',').replace(/\\;/g, ';'));
+          if (l.startsWith('DTSTART')) startObj = parseICalDate(l);
+          if (l.startsWith('DTEND')) endObj = parseICalDate(l);
+        });
+        if (!startObj || startObj.allDay) return;
+        const dtstart = startObj.date;
+        const dtend = endObj ? endObj.date : new Date(dtstart.getTime() + 45 * 60000);
+        if (dtend >= now && dtstart <= endWindow) {
+          events.push({ summary, dtstart, dtend, location });
+        }
+      });
+
+      events.sort((a, b) => a.dtstart - b.dtstart);
+      if (!events.length) {
+        calStatusEl.textContent = '--';
+        container.innerHTML = '<div class="empty">Keine anstehenden Uni-Termine gefunden.</div>';
+        nextUniDayEl.textContent = '--';
+        roomsList.innerHTML = '<div class="empty">Keine Räume.</div>';
+        commuteTimeEl.textContent = '--:--';
+        commuteSubEl.textContent = 'Keine Termine';
+        return;
+      }
+
+      const getDayLabel = (dt) => {
+        const evDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const datePart = dt.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        if (evDay.getTime() === todayStart.getTime()) return `Heute · ${datePart}`;
+        if (evDay.getTime() === tomorrowStart.getTime()) return `Morgen · ${datePart}`;
+        if (evDay.getTime() === afterTomorrowStart.getTime()) return `Übermorgen · ${datePart}`;
+        return datePart;
+      };
+
+      const targetDateStr = events[0].dtstart.toDateString();
+      const dayLabel = getDayLabel(events[0].dtstart);
+      calStatusEl.textContent = dayLabel;
+      nextUniDayEl.textContent = dayLabel.split(' · ')[0];
+
+      const dayEvents = events.filter(ev => ev.dtstart.toDateString() === targetDateStr);
+
+      const isLecture = (title) => {
+        const t = (title || '').trim();
+        return /^vl\b/i.test(t) || /\bvl\s*[:\-–]/i.test(t) || /vorlesung/i.test(t);
+      };
+
+      const minStartMin = Math.min(...dayEvents.map(e => e.dtstart.getHours() * 60 + e.dtstart.getMinutes()));
+      const maxEndMin = Math.max(...dayEvents.map(e => e.dtend.getHours() * 60 + e.dtend.getMinutes()));
+      const startHour = Math.max(0, Math.floor((minStartMin - 30) / 60));
+      const endHour = Math.min(24, Math.ceil((maxEndMin + 30) / 60));
+      const totalHours = Math.max(2, endHour - startHour);
+
+      const availHeight = Math.max(260, container.clientHeight - 10);
+      const pxPerHour = Math.max(46, Math.floor(availHeight / totalHours));
+      const canvasHeight = totalHours * pxPerHour;
+
+      let htmlOut = `<div class="timeline-canvas" style="height:${canvasHeight}px;">`;
+
+      for (let h = startHour; h <= endHour; h++) {
+        const topPx = (h - startHour) * pxPerHour;
+        const hStr = String(h).padStart(2, '0') + ':00';
+        htmlOut += `<div class="hour-row" style="top:${topPx}px;"><span class="hour-label">${hStr}</span></div>`;
+      }
+
+      if (targetDateStr === now.toDateString()) {
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        if (nowMin >= startHour * 60 && nowMin <= endHour * 60) {
+          const nowTop = ((nowMin - startHour * 60) / 60) * pxPerHour;
+          htmlOut += `<div class="now-line" style="top:${nowTop}px;"></div>`;
+        }
+      }
+
+      dayEvents.forEach(ev => {
+        const sMin = ev.dtstart.getHours() * 60 + ev.dtstart.getMinutes();
+        const eMin = ev.dtend.getHours() * 60 + ev.dtend.getMinutes();
+        const topPx = ((sMin - startHour * 60) / 60) * pxPerHour + 1;
+        const heightPx = Math.max(30, ((eMin - sMin) / 60) * pxPerHour - 3);
+        const startStr = ev.dtstart.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const endStr = ev.dtend.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const dutyCls = isLecture(ev.summary) ? '' : ' duty';
+
+        htmlOut += `
+          <div class="tl-event${dutyCls}" style="top:${topPx}px; height:${heightPx}px;">
+            <div class="tl-event-head">${startStr} – ${endStr} Uhr</div>
+            <div class="tl-event-title">${ev.summary}</div>
+            ${heightPx >= 52 && ev.location ? `<div class="tl-event-loc">${ev.location}</div>` : ''}
+          </div>`;
+      });
+
+      htmlOut += '</div>';
+      container.innerHTML = htmlOut;
+
+      const roomCounts = new Map();
+      dayEvents.forEach(ev => {
+        if (!ev.location) return;
+        const parsed = parseRoomAndAddress(ev.location);
+        if (!parsed) return;
+        const key = `${parsed.room}|||${parsed.address}`;
+        roomCounts.set(key, (roomCounts.get(key) || 0) + 1);
+      });
+
+      if (!roomCounts.size) {
+        roomsList.innerHTML = '<div class="empty">Keine Raumangaben für diesen Tag.</div>';
+      } else {
+        roomsList.innerHTML = '';
+        roomCounts.forEach((count, key) => {
+          const [room, address] = key.split('|||');
+          roomsList.innerHTML += `
+            <div class="room-item">
+              <div class="room-info">
+                <div class="room-name">${room}</div>
+                <div class="room-addr">${address}</div>
+              </div>
+              <div class="room-count">${count}×</div>
+            </div>`;
+        });
+      }
+
+      const mandatoryEvents = dayEvents.filter(ev => !isLecture(ev.summary));
+
+      if (!mandatoryEvents.length) {
+        commuteTimeEl.textContent = 'Frei';
+        commuteSubEl.textContent = 'Nur Vorlesung (keine Pflicht)';
+      } else {
+        const firstDuty = mandatoryEvents[0];
+        const dutyStartStr = firstDuty.dtstart.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        commuteSubEl.textContent = `Prüfe S-Bahn für ${dutyStartStr} Uhr...`;
+        const cRes = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/commute?start=' + encodeURIComponent(firstDuty.dtstart.toISOString()));
+        if (!cRes.ok) throw new Error('Commute HTTP ' + cRes.status);
+        const cData = await cRes.json();
+        chosenDepartureTime = cData.sbahnDep;
+        chosenLineName = cData.line;
+        commuteTimeEl.textContent = cData.leaveHome + ' Uhr';
+        const estTag = cData.estimated ? 'ca. ' : '';
+        commuteSubEl.textContent = `${estTag}${cData.line} · Lio ${cData.sbahnDep} → Friedr. ${cData.sbahnArr}`;
+        refreshTransit();
+      }
+
+    } catch (e) {
+      container.innerHTML = `<div class="empty">Fehler: ${e.message}</div>`;
+      commuteSubEl.textContent = e.message;
+    }
+  }
+
+  function renderHeatmap(mapData) {
+    const grid = document.getElementById('anki-heatmap');
+    if (!grid) return;
+    const now = new Date();
+    const todayKey = now.toISOString().slice(0, 10);
+
+    // Dynamische Schwellenwerte aus deinen bisherigen Lerntagen berechnen
+    const vals = Object.values(mapData || {}).filter(v => v > 0).sort((a, b) => a - b);
+    const q1 = vals.length ? vals[Math.floor(vals.length * 0.25)] : 20;
+    const q2 = vals.length ? vals[Math.floor(vals.length * 0.50)] : 60;
+    const q3 = vals.length ? vals[Math.floor(vals.length * 0.75)] : 120;
+
+    // 20 Wochen (140 Tage) passend auf Montag bis Sonntag ausrichten
+    const dayOfWeekMon0 = (now.getDay() + 6) % 7; // Mo=0 .. So=6
+    const totalDays = 19 * 7 + dayOfWeekMon0 + 1;
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (totalDays - 1));
+
+    let cellsHtml = '';
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${day}`;
+      const count = (mapData && mapData[key]) || 0;
+
+      let lvl = '';
+      if (count > 0) {
+        if (count <= q1) lvl = ' hm-l1';
+        else if (count <= q2) lvl = ' hm-l2';
+        else if (count <= q3) lvl = ' hm-l3';
+        else lvl = ' hm-l4';
+      }
+      const isToday = (key === todayKey) ? ' hm-today' : '';
+      cellsHtml += `<div class="hm-cell${lvl}${isToday}" title="${key}: ${count} Reviews"></div>`;
+    }
+    grid.innerHTML = cellsHtml;
+  }
+
+  async function refreshAnki() {
+    try {
+      const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/anki?t=' + Date.now());
+      const data = await res.json();
+      if (data.error) {
+        document.getElementById('anki-due').textContent = 'Err';
+        return;
+      }
+      const dueEl = document.getElementById('anki-due');
+      dueEl.textContent = data.due;
+      dueEl.className = data.due === 0 ? 'anki-val done' : 'anki-val';
+      document.getElementById('anki-rev').textContent = data.reviewedToday;
+      document.getElementById('anki-streak').textContent = data.streak;
+      renderHeatmap(data.heatmap || {});
+    } catch (e) {}
+  }
+
+  refreshAnki();
+  setInterval(refreshAnki, 60000);
+
+  refreshWeather();
+  refreshTransit();
+  refreshCalendar();
+  setInterval(refreshWeather, 600000);
+  setInterval(refreshTransit, 30000);
+  setInterval(refreshCalendar, 300000);
+</script>
+
+<script>
   (function() {
     function tick() {
       var now = new Date();
