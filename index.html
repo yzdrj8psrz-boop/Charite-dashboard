@@ -1,80 +1,129 @@
 <body>
 <div id="pages-track">
   <div id="screen-1" class="dash-screen">
-  <div class="card clock-weather">
-    <div><div id="clock">--:--</div><div><span id="date-str" style="display:inline;">Lade Datum...</span><span id="night-btn" onclick="toggleNight()">☾ Nacht</span></div></div>
-    <div class="weather-box"><div id="temp">--°</div><div id="weather-desc">Berlin</div></div>
-  </div>
-  <div class="anki-bar">
-    <div class="anki-left">
-      <div class="anki-title">Anki · Review Heatmap</div>
-      <div class="anki-metrics">
-        <div class="anki-stat"><span class="anki-val" id="anki-due">--</span><span class="anki-lbl">fällig</span></div>
-        <div class="anki-stat"><span class="anki-val" id="anki-rev">--</span><span class="anki-lbl">heute</span></div>
-        <div class="anki-stat"><span class="anki-val streak" id="anki-streak">--</span><span class="anki-lbl">Tage</span></div>
-      </div>
-    </div>
-    <div class="heatmap-grid" id="anki-heatmap"></div>
-  </div>
-  <div class="card cal-section">
-    <div class="card-label"><span>Charité Tagesverlauf</span><span id="cal-status">--</span></div>
-    <div class="timeline-wrap" id="calendar-list"><div class="empty">Lade Tagesverlauf...</div></div>
-    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
-      <div class="card-label" style="margin-bottom:6px;"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
-      <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
-    </div>
-  </div>
-  <div class="right-col">
-    <div class="card transit-section">
-      <div class="card-label"><span>Lio → Innenstadt</span><span>S25 / S26</span></div>
-      <div class="commute-box" style="margin-top:0; margin-bottom:10px;">
-        <div class="commute-left">
-          <div class="commute-label">Zuhause losgehen</div>
-          <div class="commute-sub" id="commute-sub">Suche 1. Pflichttermin...</div>
-        </div>
-        <div class="commute-time" id="commute-time">--:--</div>
-      </div>
-      <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
+    <div class="card clock-weather">
+      <div><div id="clock">--:--</div><div><span id="date-str" style="display:inline;">Lade Datum...</span><span id="night-btn" onclick="toggleNight()">☾ Nacht</span></div></div>
+      <div class="weather-box"><div id="temp">--°</div><div id="weather-desc">Berlin</div></div>
     </div>
 
-    <div class="mini-heatmaps-row">
-      <div class="card mini-hm-card gym-section">
-        <div class="card-label" style="margin-bottom:6px; font-size:11px;">
-          <span>Gym</span>
-          <span style="display:flex; gap:5px; font-size:10px; text-transform:none; letter-spacing:0;">
-            <span style="color:#0a84ff;">●P</span>
-            <span style="color:#30d158;">●P</span>
-            <span style="color:#ff9f0a;">●L</span>
-          </span>
-        </div>
-        <div class="mini-hm-grid" id="gym-heatmap"></div>
-        <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
-          <span id="gym-today-badge">Ruhetag</span>
-          <span id="gym-total-badge">0×</span>
+    <div class="anki-bar">
+      <div class="anki-left">
+        <div class="anki-title">Anki · Review Heatmap</div>
+        <div class="anki-metrics">
+          <div class="anki-stat"><span class="anki-val" id="anki-due">--</span><span class="anki-lbl">fällig</span></div>
+          <div class="anki-stat"><span class="anki-val" id="anki-rev">--</span><span class="anki-lbl">heute</span></div>
+          <div class="anki-stat"><span class="anki-val streak" id="anki-streak">--</span><span class="anki-lbl">Tage</span></div>
         </div>
       </div>
+      <div class="heatmap-grid" id="anki-heatmap"></div>
+    </div>
 
-      <div class="card mini-hm-card bib-section">
-        <div class="card-label" style="margin-bottom:6px; font-size:11px;">
-          <span>Bib</span>
-          <span style="font-size:10px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Lernort</span>
-        </div>
-        <div class="mini-hm-grid" id="bib-heatmap"></div>
-        <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
-          <span id="bib-today-badge">Zuhause</span>
-          <span id="bib-total-badge">0×</span>
-        </div>
+    <div class="card cal-section">
+      <div class="card-label"><span>Charité Tagesverlauf</span><span id="cal-status">--</span></div>
+      <div class="timeline-wrap" id="calendar-list"><div class="empty">Lade Tagesverlauf...</div></div>
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+        <div class="card-label" style="margin-bottom:6px;"><span>Räume · Nächster Uni-Tag</span><span id="next-uni-day">--</span></div>
+        <div class="list" id="rooms-list"><div class="empty">Analysiere Räume...</div></div>
       </div>
     </div>
 
-    <div class="card mensa-section">
-      <div class="card-label" style="margin-bottom:6px;">
-        <span>Mensa HU Nord · Hauptgerichte</span>
-        <span id="mensa-day-badge">--</span>
+    <div class="right-col">
+      <div class="card transit-section">
+        <div class="card-label"><span>Lio → Innenstadt</span><span>S25 / S26</span></div>
+        <div class="commute-box" style="margin-top:0; margin-bottom:10px;">
+          <div class="commute-left">
+            <div class="commute-label">Zuhause losgehen</div>
+            <div class="commute-sub" id="commute-sub">Suche 1. Pflichttermin...</div>
+          </div>
+          <div class="commute-time" id="commute-time">--:--</div>
+        </div>
+        <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
       </div>
-      <div id="mensa-list"><div class="empty">Lade Speiseplan...</div></div>
+
+      <div class="mini-heatmaps-row">
+        <div class="card mini-hm-card gym-section">
+          <div class="card-label" style="margin-bottom:6px; font-size:11px;">
+            <span>Gym</span>
+            <span style="display:flex; gap:5px; font-size:10px; text-transform:none; letter-spacing:0;">
+              <span style="color:#0a84ff;">●P</span>
+              <span style="color:#30d158;">●P</span>
+              <span style="color:#ff9f0a;">●L</span>
+            </span>
+          </div>
+          <div class="mini-hm-grid" id="gym-heatmap"></div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
+            <span id="gym-today-badge">Ruhetag</span>
+            <span id="gym-total-badge">0×</span>
+          </div>
+        </div>
+
+        <div class="card mini-hm-card bib-section">
+          <div class="card-label" style="margin-bottom:6px; font-size:11px;">
+            <span>Bib</span>
+            <span style="font-size:10px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Lernort</span>
+          </div>
+          <div class="mini-hm-grid" id="bib-heatmap"></div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
+            <span id="bib-today-badge">Zuhause</span>
+            <span id="bib-total-badge">0×</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mensa-section">
+        <div class="card-label" style="margin-bottom:6px;">
+          <span>Mensa HU Nord · Hauptgerichte</span>
+          <span id="mensa-day-badge">--</span>
+        </div>
+        <div id="mensa-list"><div class="empty">Lade Speiseplan...</div></div>
+      </div>
     </div>
   </div>
+
+  <div id="screen-2" class="dash-screen">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:22px; font-weight:700;">Tracker · Gym & Bib</h2>
+      <span style="font-size:13px; color:#8e8e93;">Nach rechts swipen für Dashboard →</span>
+    </div>
+
+    <div class="p2-grid">
+      <div class="p2-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Workout Tracker</span>
+          <span id="p2-gym-status" style="font-size:13px; font-weight:600; color:#8e8e93;">Heute: Offen</span>
+        </div>
+
+        <button class="tracker-main-btn" onclick="toggleGymMenu()">
+          <span>🏋️ Gym</span>
+          <span id="gym-chevron" style="font-size:14px; color:#8e8e93;">Auswählen ▾</span>
+        </button>
+
+        <div class="gym-options" id="gym-options-box">
+          <button class="gym-opt-btn" id="btn-gym-push" style="background:#0a84ff;" onclick="logGym('push')">Push</button>
+          <button class="gym-opt-btn" id="btn-gym-pull" style="background:#30d158; color:#000;" onclick="logGym('pull')">Pull</button>
+          <button class="gym-opt-btn" id="btn-gym-legs" style="background:#ff9f0a; color:#000;" onclick="logGym('legs')">Legs</button>
+        </div>
+
+        <button class="del-btn" id="btn-gym-del" style="display:none;" onclick="deleteTodayGym()">Heutigen Gym-Eintrag löschen</button>
+      </div>
+
+      <div class="p2-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Bibliothek Tracker</span>
+          <span id="p2-bib-count" style="font-size:13px; font-weight:600; color:#64d2ff;">0 Tage gesamt</span>
+        </div>
+
+        <button class="tracker-main-btn" id="btn-bib-log" onclick="logBib()">
+          <span>📚 Heute in der Bib</span>
+          <span id="bib-check-badge" style="font-size:14px; color:#8e8e93;">Tippen</span>
+        </button>
+
+        <button class="del-btn" id="btn-bib-del" style="display:none;" onclick="deleteTodayBib()">Heutigen Bib-Eintrag löschen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   let chosenDepartureTime = null;
   let chosenLineName = null;
@@ -448,53 +497,6 @@
   setInterval(refreshCalendar, 300000);
 </script>
 
-  </div>
-  <div id="screen-2" class="dash-screen">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h2 style="margin:0; font-size:22px; font-weight:700;">Tracker · Gym & Bib</h2>
-      <span style="font-size:13px; color:#8e8e93;">Nach rechts swipen für Dashboard →</span>
-    </div>
-
-    <div class="p2-grid">
-      <!-- GYM TRACKER -->
-      <div class="p2-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Workout Tracker</span>
-          <span id="p2-gym-status" style="font-size:13px; font-weight:600; color:#8e8e93;">Heute: Offen</span>
-        </div>
-
-        <button class="tracker-main-btn" onclick="toggleGymMenu()">
-          <span>🏋️ Gym</span>
-          <span id="gym-chevron" style="font-size:14px; color:#8e8e93;">Auswählen ▾</span>
-        </button>
-
-        <div class="gym-options" id="gym-options-box">
-          <button class="gym-opt-btn" id="btn-gym-push" style="background:#0a84ff;" onclick="logGym('push')">Push</button>
-          <button class="gym-opt-btn" id="btn-gym-pull" style="background:#30d158; color:#000;" onclick="logGym('pull')">Pull</button>
-          <button class="gym-opt-btn" id="btn-gym-legs" style="background:#ff9f0a; color:#000;" onclick="logGym('legs')">Legs</button>
-        </div>
-
-        <button class="del-btn" id="btn-gym-del" style="display:none;" onclick="deleteTodayGym()">Heutigen Gym-Eintrag löschen</button>
-      </div>
-
-      <!-- BIB TRACKER -->
-      <div class="p2-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8e8e93;">Bibliothek Tracker</span>
-          <span id="p2-bib-count" style="font-size:13px; font-weight:600; color:#64d2ff;">0 Tage gesamt</span>
-        </div>
-
-        <button class="tracker-main-btn" id="btn-bib-log" onclick="logBib()">
-          <span>📚 Heute in der Bib</span>
-          <span id="bib-check-badge" style="font-size:14px; color:#8e8e93;">Tippen</span>
-        </button>
-
-        <button class="del-btn" id="btn-bib-del" style="display:none;" onclick="deleteTodayBib()">Heutigen Bib-Eintrag löschen</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
   (function() {
     // --- SWIPE LOGIK (ohne Punkte) ---
@@ -737,6 +739,5 @@
     setInterval(loadTrackerData, 60000);
   })();
 </script>
-
 </body>
 </html>
