@@ -264,7 +264,21 @@
   }
 
 
-  .mini-heatmaps-row {
+  /* Anki-Heatmap kompakter (halb so groß) */
+  #anki-heatmap {
+    max-width: 52% !important;
+    max-height: 46px !important;
+    gap: 2px !important;
+  }
+  #anki-heatmap .hm-cell {
+    border-radius: 1.5px !important;
+  }
+  .anki-bar {
+    padding: 10px 16px !important;
+  }
+
+  /* Gym & Bib halbbreit nebeneinander */
+  .mini-hm-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
@@ -276,17 +290,20 @@
     justify-content: space-between;
   }
   .mini-hm-grid {
-    display: grid !important;
-    grid-template-columns: repeat(12, 1fr) !important;
-    gap: 3px !important;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 3px;
     width: 100%;
   }
   .mini-hm-grid .hm-cell {
-    width: 100% !important;
+    width: 100%;
     aspect-ratio: 1 / 1;
     height: auto !important;
     border-radius: 2px;
   }
+  .hm-cell.bib-active { background: #64d2ff !important; }
+
+  /* Mensa HU Nord im Original-.card-Stil */
   .mensa-item {
     display: flex;
     justify-content: space-between;
@@ -294,11 +311,10 @@
     gap: 10px;
     padding: 5px 0;
     border-bottom: 1px solid rgba(255,255,255,0.06);
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .mensa-item:last-child { border-bottom: none; padding-bottom: 0; }
   .mensa-name {
-    color: #f5f5f7;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -355,7 +371,6 @@
   .hm-cell.gym-push { background: #0a84ff !important; }
   .hm-cell.gym-pull { background: #30d158 !important; }
   .hm-cell.gym-legs { background: #ff9f0a !important; }
-  .hm-cell.bib-active { background: #64d2ff !important; }
 
   #screen-2 {
     padding: max(env(safe-area-inset-top), 28px) 28px 28px 28px !important;
@@ -468,7 +483,7 @@
       </div>
       <div class="list" id="departures"><div class="empty">Lade S-Bahn...</div></div>
     </div>
-    <div class="mini-heatmaps-row">
+    <div class="mini-hm-row">
       <div class="card mini-hm-card gym-section">
         <div class="card-label" style="margin-bottom:6px; font-size:11px;">
           <span>Gym</span>
@@ -488,7 +503,7 @@
       <div class="card mini-hm-card bib-section">
         <div class="card-label" style="margin-bottom:6px; font-size:11px;">
           <span>Bib</span>
-          <span style="font-size:10px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Lernort</span>
+          <span style="font-size:10px; text-transform:none; letter-spacing:0; color:#64d2ff;">● Bib</span>
         </div>
         <div class="mini-hm-grid" id="bib-heatmap"></div>
         <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:#8e8e93;">
@@ -505,8 +520,8 @@
       </div>
       <div id="mensa-list"><div class="empty">Lade Speiseplan...</div></div>
     </div>
-    </div>
   </div>
+</div>
 
   <div id="screen-2" class="dash-screen">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -676,10 +691,11 @@
         delBibBtn.style.display = 'none';
       }
 
+
       const p1BibBadge = document.getElementById('bib-today-badge');
       const p1BibTotal = document.getElementById('bib-total-badge');
       if (p1BibBadge) {
-        p1BibBadge.textContent = todayBib ? 'Heute: Bib' : 'Heute: Zuhause';
+        p1BibBadge.textContent = todayBib ? 'Bib' : 'Zuhause';
         p1BibBadge.style.color = todayBib ? '#64d2ff' : '#8e8e93';
       }
       if (p1BibTotal) {
@@ -692,25 +708,43 @@
 
     function renderBibHeatmap() {
       const grid = document.getElementById('bib-heatmap');
-      if (!grid) return;
+      if (grid === null) return;
       const now = new Date();
       const todayKey = getLocalTodayKey();
       const bibMap = trackerState.bib || {};
-
-      const ankiCells = 60;
       let cellsHtml = '';
-      for (let i = ankiCells - 1; i >= 0; i--) {
+      for (let i = 59; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(now.getDate() - i);
         const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const active = !!bibMap[k];
-        const cls = active ? ' bib-active' : '';
-        const isToday = (k === todayKey) ? ' today' : '';
-        const label = active ? 'Bibliothek' : 'Keine Bib';
-        cellsHtml += '<div class="hm-cell' + cls + isToday + '" title="' + k + ': ' + label + '"></div>';
+        const active = Boolean(bibMap[k]);
+        cellsHtml += '<div class="hm-cell' + (active ? ' bib-active' : '') + (k === todayKey ? ' today' : '') + '"></div>';
       }
       grid.innerHTML = cellsHtml;
     }
+
+    async function refreshMensa() {
+      const listEl = document.getElementById('mensa-list');
+      const dayEl = document.getElementById('mensa-day-badge');
+      if (listEl === null) return;
+      try {
+        const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/mensa?t=' + Date.now());
+        if (res.ok === false) return;
+        const data = await res.json();
+        if (dayEl && data.label) dayEl.textContent = data.label;
+        const meals = data.meals || [];
+        if (meals.length === 0) {
+          listEl.innerHTML = '<div class="empty">Kein Speiseplan verfügbar</div>';
+          return;
+        }
+        listEl.innerHTML = meals.map(m =>
+          '<div class="mensa-item"><span class="mensa-name">' + m.name + '</span><span class="mensa-price">' + (m.price || '') + '</span></div>'
+        ).join('');
+      } catch (e) {}
+    }
+    refreshMensa();
+    setInterval(refreshMensa, 1800000);
+
 
     async function saveTrackerData() {
       localStorage.setItem('charite_tracker_cache', JSON.stringify(trackerState));
@@ -768,31 +802,8 @@
     };
 
     // Initiales Laden & nach Anki-Render nochmals synchronisieren
-    
-    async function refreshMensa() {
-      const listEl = document.getElementById('mensa-list');
-      const dayEl = document.getElementById('mensa-day-badge');
-      if (!listEl) return;
-      try {
-        const res = await fetch('https://charite-dashboard-api.kt7258p788.workers.dev/mensa?t=' + Date.now());
-        if (!res.ok) return;
-        const data = await res.json();
-        if (dayEl && data.label) dayEl.textContent = data.label;
-        const meals = data.meals || [];
-        if (!meals.length) {
-          listEl.innerHTML = '<div class="empty">Kein Speiseplan verfügbar</div>';
-          return;
-        }
-        listEl.innerHTML = meals.map(m =>
-          '<div class="mensa-item"><span class="mensa-name">' + m.name + '</span><span class="mensa-price">' + (m.price || '') + '</span></div>'
-        ).join('');
-      } catch (e) {}
-    }
-    refreshMensa();
-    setInterval(refreshMensa, 1800000);
-
     loadTrackerData();
-    setTimeout(() => { renderGymHeatmap(); renderBibHeatmap(); }, 1500);
+    setTimeout(renderGymHeatmap, 1500);
     setInterval(loadTrackerData, 60000);
   })();
 </script>
